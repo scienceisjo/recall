@@ -107,13 +107,6 @@ select{font-size:16px;min-height:40px;padding:6px 30px 6px 10px;border:1.5px sol
 .steps li:before{content:counter(s) ".";display:block;color:var(--red);font-size:26px;line-height:1;margin-bottom:8px}
 .steps p{margin:0;font-size:16px;color:var(--muted)}
 .stat.due strong{color:var(--red)}
-/* 왜 이렇게 공부하나요 — 연구 근거 */
-.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-.why .card{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
-.why h3{margin:0;font-size:19px}
-.why h3::before{content:'';display:inline-block;width:.55em;height:.55em;margin-right:.35em;border:2px solid var(--red);border-radius:50%;vertical-align:.1em}
-.why p{margin:0;font-size:16px;color:var(--muted)}
-.why cite{margin-top:auto;font-style:normal;font-size:13.5px;color:var(--faint);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-text-stroke:0}
 .storage-box{padding:16px 18px;font-size:16px;color:var(--muted)}
 .storage-box h2{color:var(--ink)}
 .storage-box p{margin:0 0 10px}

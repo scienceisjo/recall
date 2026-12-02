@@ -231,7 +231,7 @@
     $view.innerHTML = `
       <section class="hero">
         <h1><span>Recall Note</span></h1>
-        <p class="lead">승재쌤 손글씨 노트로 복습해요. 빈칸을 떠올려 채우고, 외울 곳은 직접 가리고, 지운 그림은 기억으로 다시 그려요. 기록은 지금 쓰는 기기에만 남아요.</p>
+        <p class="lead">승재쌤 손글씨 노트로 복습해요. 빈칸을 떠올려 채우고, 외울 곳은 직접 가리고, 지운 그림은 기억으로 다시 그려요.</p>
       </section>
       <section class="subjects" aria-label="단원 고르기">${cards.join('')}</section>
       <section class="section" aria-labelledby="how-title">
@@ -242,16 +242,6 @@
           <li class="card"><h3>날을 띄워 다시</h3><p>외웠음으로 표시한 것도 1, 3, 7, 14, 30일 뒤에 「복습할 내용」으로 돌아와요. 내가 만든 빈칸은 다음 날 처음 나와요.</p></li>
           <li class="card"><h3>시험 문제 풀기</h3><p>전기와 자기, 별과 우주는 시험 문제도 10문제씩 풀어요. 틀린 문제는 오답함에 모였다가 다시 맞히면 빠져요.</p></li>
         </ol>
-      </section>
-      <section class="section" aria-labelledby="why-title">
-        <h2 id="why-title">왜 이렇게 공부하나요</h2>
-        <div class="why">
-          <div class="card"><h3>떠올려야 남아요</h3><p>다시 읽기보다 가려 놓고 떠올린 쪽이 일주일 뒤 시험에서 더 많이 남았어요. 개념도를 그리며 공부한 것보다도 높았어요.</p><cite>Karpicke · Blunt (2011, Science) · Dunlosky 외 (2013)</cite></div>
-          <div class="card"><h3>내가 만든 빈칸이 더 남아요</h3><p>받아 읽은 것보다 스스로 만들어 낸 것이 더 잘 기억나요. 형광펜만 칠하면 효과가 약해서, 만든 빈칸은 바로 가려 두었다가 다음 날 문제로 돌려줘요.</p><cite>Bertsch 외 (2007) · Ebersbach 외 (2020) · Dunlosky 외 (2013)</cite></div>
-          <div class="card"><h3>그리면 남아요</h3><p>글로 여러 번 쓴 낱말보다 그림으로 그린 낱말을 훨씬 많이 떠올렸어요. 잘 그릴 필요는 없어요. 다만 혼자 그리기만 하면 효과가 줄어서, 다 그리면 원본과 겹쳐 보고 고쳐요.</p><cite>Wammes 외 (2016) · Fiorella · Zhang (2018)</cite></div>
-          <div class="card"><h3>자신 있게 틀린 게 잘 고쳐져요</h3><p>확신했던 답이 틀렸을 때 정답을 보면, 긴가민가했던 오답보다 더 잘 고쳐져요. 그래서 원본을 보기 전에 얼마나 맞을지 먼저 골라요.</p><cite>Butterfield · Metcalfe (2001)</cite></div>
-          <div class="card"><h3>날을 띄워야 남아요</h3><p>한 번에 몰아 보는 것보다 날을 띄워 다시 볼 때 오래 남아요. 외웠음으로 표시한 것도 정해진 날에 다시 나와요.</p><cite>Cepeda 외 (2006)</cite></div>
-        </div>
       </section>
       <section class="section">
         <div class="card storage-box">
@@ -825,7 +815,7 @@
         onRate: (value, pred) => {
           store.marks[k] = value; setDue(store, k, value); persist();
           if (page === p) { paintBlanks(); drawPanel(); }
-          if (value === 'review' && pred === 'high') toast('자신 있었는데 다른 곳이 있었네요. 이렇게 고친 곳이 오래 남아요.');
+          if (value === 'review' && pred === 'high') toast('자신 있었는데 다른 곳이 있었네요.');
           else if (value === 'known') toast(`${daysUntil(store.due[k].d)}일 뒤에 다시 그려 봐요.`);
           else toast('복습할 내용에 넣었어요. 조금 뒤에 한 번 더 그려 봐요.');
         },
