@@ -60,9 +60,11 @@
     try { localStorage.setItem(key, JSON.stringify(value)); return true; }
     catch (_) { if (storageOk) toast('이 브라우저는 기록을 저장할 수 없어요. 지금 화면에서만 기억해요.'); storageOk = false; return false; }
   }
+  // marks: 빈칸별 외웠음/다시 보기 · due: 다시 볼 날({lv, d}) · mine: 쪽별 내가 만든 빈칸·지운 그림
   const blankStore = s => {
     const v = readJSON(SUBJECTS[s].key, {});
-    return {version: v.version || '', marks: (v.marks && typeof v.marks === 'object') ? v.marks : {}, view: v.view || {}};
+    const obj = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
+    return {version: v.version || '', marks: obj(v.marks), view: v.view || {}, due: obj(v.due), mine: obj(v.mine)};
   };
   function saveBlankStore(s, store) { writeJSON(SUBJECTS[s].key, store); }
   const quizStore = () => { const v = readJSON(QUIZ_KEY, {}); return (v && typeof v === 'object') ? v : {}; };
@@ -76,12 +78,27 @@
   const ui = () => readJSON(UI_KEY, {});
   function setUi(patch) { writeJSON(UI_KEY, {...ui(), ...patch}); }
 
+  /* ---------- 날을 띄워 다시 보기(간격 반복) ----------
+   * 외웠음을 누르면 1 → 3 → 7 → 14 → 30일 뒤에 「오늘 다시 볼 것」으로 돌아온다. 다시 보기를 누르면 처음부터.
+   * 내가 만든 빈칸·그림은 만든 다음 날 처음 돌아온다. 날짜는 한국 시간으로 센다. */
+  const GAPS = [1, 3, 7, 14, 30];
+  const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const daysUntil = d => Math.round((Date.parse(`${d}T00:00:00Z`) - Date.parse(`${today()}T00:00:00Z`)) / 864e5);
+  const isDue = (store, k) => store.marks[k] === 'review' || (!!store.due[k] && store.due[k].d <= today());
+  function setDue(store, k, value) {
+    if (value === 'known') {
+      const lv = Math.min(((store.due[k] && store.due[k].lv) || 0) + 1, GAPS.length);
+      store.due[k] = {lv, d: addDays(today(), GAPS[lv - 1])};
+    } else store.due[k] = {lv: 0, d: today()};
+  }
+
   /* ---------- 자료 ---------- */
   async function load(s) {
     if (cache[s]) return cache[s];
     const [study, quiz] = await Promise.all([
       fetch(`data/${s}/study.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      // 문항이 아직 없는 단원도 있다
+      // 시험 문제를 내지 않는 단원도 있다(동물과 에너지 · 태양계 — 2026-12-02 선생님 결정)
       fetch(`data/${s}/quiz.json`).then(r => r.ok ? r.json() : {items: []}).catch(() => ({items: []})),
     ]);
     const pages = study.pages;
@@ -116,18 +133,23 @@
   }
 
   /* ---------- 집계 ---------- */
+  // total·known·review 는 정리본 빈칸만 센다. due(오늘 다시 볼 것)와 mine(내가 만든 것)은 내 빈칸까지 센다
   function blankStats(s, data, filter = () => true) {
-    const {marks} = blankStore(s);
-    let total = 0, known = 0, review = 0;
+    const store = blankStore(s);
+    const {marks} = store;
+    let total = 0, known = 0, review = 0, due = 0, mine = 0;
     for (const p of data.pages) {
       if (!filter(p)) continue;
       for (const b of p.blanks || []) {
         total++;
-        const m = marks[`${p.id}::${b.id}`];
+        const k = `${p.id}::${b.id}`;
+        const m = marks[k];
         if (m === 'known') known++; else if (m === 'review') review++;
+        if (isDue(store, k)) due++;
       }
+      for (const b of store.mine[p.id] || []) { mine++; if (isDue(store, `${p.id}::${b.id}`)) due++; }
     }
-    return {total, known, review};
+    return {total, known, review, due, mine};
   }
   function quizStats(s, data, filter = () => true) {
     const rec = quizStore()[s] || {};
@@ -185,8 +207,10 @@
         const b = blankStats(s, data), q = quizStats(s, data);
         stats = `
           <div class="stat"><span>빈칸 외웠음</span><strong>${b.known} / ${b.total}</strong></div>${bar([[pct(b.known, b.total), 'ok'], [pct(b.review, b.total), 'review']])}
-          ${q.total ? `<div class="stat"><span>시험 문제 맞힘</span><strong>${q.right} / ${q.total}</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : '<div class="stat"><span>시험 문제는 아직 없어요</span></div>'}
-          ${q.wrong ? `<div class="stat"><span>다시 풀 문제</span><strong>${q.wrong}개</strong></div>` : ''}`;
+          ${q.total ? `<div class="stat"><span>시험 문제 맞힘</span><strong>${q.right} / ${q.total}</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : ''}
+          ${q.wrong ? `<div class="stat"><span>다시 풀 문제</span><strong>${q.wrong}개</strong></div>` : ''}
+          ${b.due ? `<div class="stat due"><span>오늘 다시 볼 것</span><strong>${b.due}개</strong></div>` : ''}
+          ${b.mine ? `<div class="stat"><span>내가 만든 빈칸·그림</span><strong>${b.mine}개</strong></div>` : ''}`;
       } catch (_) { stats = '<p class="meta">자료를 불러오지 못했어요.</p>'; }
       return `<article class="card subject-card" data-s="${s}">
         <span class="meta">${esc(cfg.grade)}</span>
@@ -199,21 +223,32 @@
     $view.innerHTML = `
       <section class="hero">
         <h1><span>빈칸 학습실</span></h1>
-        <p class="lead">승재쌤 손글씨 노트의 빈칸을 채우고, 수업 문항으로 확인해요. 로그인 없이 바로 쓰고, 기록은 지금 쓰는 기기에 남아요.</p>
+        <p class="lead">승재쌤 손글씨 노트로 복습해요. 빈칸을 떠올려 채우고, 외울 곳은 직접 가리고, 지운 그림은 기억으로 다시 그려요. 기록은 지금 쓰는 기기에만 남아요.</p>
       </section>
       <section class="subjects" aria-label="단원 고르기">${cards.join('')}</section>
       <section class="section" aria-labelledby="how-title">
         <h2 id="how-title">이렇게 공부해요</h2>
         <ol class="steps">
           <li class="card"><h3>빈칸 채우기</h3><p>손글씨 정리본의 빈칸을 머릿속으로 먼저 떠올린 뒤 눌러서 확인해요. 외웠으면 「외웠음」, 헷갈리면 「다시 보기」를 눌러요.</p></li>
-          <li class="card"><h3>시험 문제 풀기</h3><p>객관식, 단답형, 서술형 문제를 10문제씩 풀어요. 객관식은 고르면 바로 해설이 나와요.</p></li>
-          <li class="card"><h3>틀린 것만 다시</h3><p>틀린 문제와 다시 볼 빈칸이 오답함에 모여요. 맞힐 때까지 다시 풀면 오답함에서 빠져요.</p></li>
+          <li class="card"><h3>내가 만들기</h3><p>「빈칸 만들기」로 외울 곳을 직접 가리고, 「그림 지우기」로 그림을 지운 뒤 기억으로 다시 그려요. 다 그리면 원본과 겹쳐 보고 빨간 펜으로 고쳐요.</p></li>
+          <li class="card"><h3>날을 띄워 다시</h3><p>외웠음으로 표시한 것도 1, 3, 7, 14, 30일 뒤에 「오늘 다시 볼 것」으로 돌아와요. 내가 만든 빈칸은 다음 날 처음 나와요.</p></li>
+          <li class="card"><h3>시험 문제 풀기</h3><p>전기와 자기, 별과 우주는 시험 문제도 10문제씩 풀어요. 틀린 문제는 오답함에 모였다가 다시 맞히면 빠져요.</p></li>
         </ol>
+      </section>
+      <section class="section" aria-labelledby="why-title">
+        <h2 id="why-title">왜 이렇게 공부하나요</h2>
+        <div class="why">
+          <div class="card"><h3>떠올려야 남아요</h3><p>다시 읽기보다 가려 놓고 떠올린 쪽이 일주일 뒤 시험에서 더 많이 남았어요. 개념도를 그리며 공부한 것보다도 높았어요.</p><cite>Karpicke · Blunt (2011, Science) · Dunlosky 외 (2013)</cite></div>
+          <div class="card"><h3>내가 만든 빈칸이 더 남아요</h3><p>받아 읽은 것보다 스스로 만들어 낸 것이 더 잘 기억나요. 형광펜만 칠하면 효과가 약해서, 만든 빈칸은 바로 가려 두었다가 다음 날 문제로 돌려줘요.</p><cite>Bertsch 외 (2007) · Ebersbach 외 (2020) · Dunlosky 외 (2013)</cite></div>
+          <div class="card"><h3>그리면 남아요</h3><p>글로 여러 번 쓴 낱말보다 그림으로 그린 낱말을 훨씬 많이 떠올렸어요. 잘 그릴 필요는 없어요. 다만 혼자 그리기만 하면 효과가 줄어서, 다 그리면 원본과 겹쳐 보고 고쳐요.</p><cite>Wammes 외 (2016) · Fiorella · Zhang (2018)</cite></div>
+          <div class="card"><h3>자신 있게 틀린 게 잘 고쳐져요</h3><p>확신했던 답이 틀렸을 때 정답을 보면, 긴가민가했던 오답보다 더 잘 고쳐져요. 그래서 원본을 보기 전에 얼마나 맞을지 먼저 골라요.</p><cite>Butterfield · Metcalfe (2001)</cite></div>
+          <div class="card"><h3>날을 띄워야 남아요</h3><p>한 번에 몰아 보는 것보다 날을 띄워 다시 볼 때 오래 남아요. 외웠음으로 표시한 것도 정해진 날에 다시 나와요.</p><cite>Cepeda 외 (2006)</cite></div>
+        </div>
       </section>
       <section class="section">
         <div class="card storage-box">
           <h2>학습 기록</h2>
-          <p>기록은 이 기기의 브라우저에만 저장돼요. 이름이나 학번은 받지 않고, 서버로 보내지 않아요. 브라우저 기록을 지우면 함께 지워지니, 기기를 바꿀 때는 파일로 옮겨 주세요.</p>
+          <p>기록과 내가 그린 그림은 이 기기의 브라우저에만 저장돼요. 이름이나 학번은 받지 않고, 서버로 보내지 않아요. 브라우저 기록을 지우면 함께 지워지니, 기기를 바꿀 때는 파일로 옮겨 주세요.</p>
           <div class="btn-row">
             <button class="btn small" type="button" id="export-btn">기록 파일로 저장</button>
             <button class="btn small" type="button" id="import-btn">기록 파일 불러오기</button>
@@ -225,9 +260,10 @@
   }
 
   function bindBackup() {
-    document.getElementById('export-btn').onclick = () => {
+    document.getElementById('export-btn').onclick = async () => {
       const payload = {app: 'science-recall', savedAt: new Date().toISOString(), quiz: quizStore()};
       for (const [s, cfg] of Object.entries(SUBJECTS)) payload[s] = blankStore(s);
+      try { payload.drawings = await window.RecallDraw.store.entries(); } catch (_) { /* 그림 없이 저장 */ }
       const blob = new Blob([JSON.stringify(payload)], {type: 'application/json'});
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -245,6 +281,7 @@
         if (!confirm('지금 기기의 기록을 불러온 파일 기록으로 바꿀까요?')) return;
         for (const s of Object.keys(SUBJECTS)) if (p[s] && typeof p[s].marks === 'object') saveBlankStore(s, p[s]);
         if (p.quiz && typeof p.quiz === 'object') writeJSON(QUIZ_KEY, p.quiz);
+        if (Array.isArray(p.drawings)) for (const [k, v] of p.drawings) if (typeof k === 'string' && v && Array.isArray(v.strokes)) await window.RecallDraw.store.set(k, v);
         toast('기록을 불러왔어요.'); route();
       } catch (_) { toast('빈칸 학습실 기록 파일이 아니에요.'); }
       file.value = '';
@@ -258,7 +295,7 @@
     const b = blankStats(s, data), q = quizStats(s, data);
     const store = blankStore(s);
     const lastPage = store.view && data.pages.find(p => p.id === store.view.pageId);
-    const reviewCount = q.wrong + b.review;
+    const reviewCount = q.wrong + b.due;
     const hasQuiz = q.total > 0;
     const firstNotes = Object.values(cfg.collections)[0];
     const rows = cfg.order.filter(ch => data.pages.some(p => p.chapter === ch)).map(ch => {
@@ -299,9 +336,14 @@
           <p>${q.tried ? `${q.total}문제 중 ${q.tried}문제 풀었어요. 안 푼 문제부터 10개씩.` : '안 푼 문제부터 10문제씩 풀어요.'}</p>
           <span class="go">10문제 풀기 →</span>
         </a>` : ''}
+        <a class="card action mine-action" href="#/${s}/blank?${b.mine ? 'mine=1' : 'make=w'}">
+          <h3>내가 만들기</h3>
+          <p>${b.mine ? `내가 만든 빈칸·그림 ${b.mine}개. 내가 가린 것만 모아 풀어요.` : '외울 곳을 직접 가려 빈칸을 만들고, 그림은 지운 뒤 기억으로 다시 그려요.'}</p>
+          <span class="go">${b.mine ? '내 빈칸 풀기 →' : '만들러 가기 →'}</span>
+        </a>
         <a class="card action ${reviewCount ? '' : 'is-empty'}" href="#/${s}/review">
-          <h3>${hasQuiz ? '틀린 것만 다시' : '다시 볼 빈칸'}</h3>
-          <p>${reviewCount ? (hasQuiz ? `틀린 문제 ${q.wrong}개 · 다시 볼 빈칸 ${b.review}개` : `다시 볼 빈칸 ${b.review}개`) : '아직 오답함이 비어 있어요.'}</p>
+          <h3>${hasQuiz ? '틀린 것만 다시' : '오늘 다시 볼 것'}</h3>
+          <p>${reviewCount ? (hasQuiz ? `틀린 문제 ${q.wrong}개 · 오늘 다시 볼 빈칸 ${b.due}개` : `오늘 다시 볼 빈칸·그림 ${b.due}개`) : '오늘은 다시 볼 것이 없어요.'}</p>
           <span class="go">오답함 열기 →</span>
         </a>
       </section>
@@ -348,39 +390,67 @@
   };
 
   /* ---------- 빈칸 화면 ---------- */
+  const ICON = {
+    pen: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5l.9-3.6 9-9a2 2 0 0 1 2.8 2.8l-9 9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.8 5.2l3 3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    erase: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 16.5h8.5M4 12.3l6.8-6.8a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L9.4 16.5H7.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  };
+  // 내가 만든 것: k = 'w'(빈칸) · 'f'(지운 그림). 정리본 빈칸에는 k 가 없다
+  const isMine = b => !!b.k;
+  const coarse = () => matchMedia('(pointer: coarse)').matches;
+
   function renderBlank(s, data, params) {
     const cfg = SUBJECTS[s];
     const store = blankStore(s);
     const v = store.view || {};
+    const D = window.RecallDraw;
     const state = {
       collection: v.collection === 'cards' ? 'cards' : 'notes',
       difficulty: LEVEL_RANK[v.difficulty] !== undefined ? v.difficulty : 'medium',
-      zoom: v.zoom || (innerWidth <= 760 ? 150 : 100),
-      reviewOnly: params.get('review') === '1',
+      // 처음 배율: 세로 휴대폰만 150%(글자가 작다), 태블릿·노트북은 쪽 전체가 보이는 100%
+      zoom: v.zoom || (innerWidth < 600 ? 150 : 100),
+      // 무엇을 풀까: all 전체 · due 오늘 다시 볼 것 · mine 내가 만든 것만
+      filter: params.get('review') === '1' ? 'due' : params.get('mine') === '1' ? 'mine' : 'all',
       pageId: params.get('page') || v.pageId,
     };
     const shown = new Set();
     let selected = null;
+    // 만들기 손: w 빈칸 만들기 · f 그림 지우기 · null 이면 풀기
+    let make = ['w', 'f'].includes(params.get('make')) ? params.get('make') : null;
+    if (make && state.filter === 'due') state.filter = 'all';
+    let pick = null; // 만들기 중에 누른 내 빈칸(없앨 때)
+    const drawn = {}, thumbs = {}; // 지운 그림의 그림 기록 · 정리본 위에 올린 작은 그림
     // 이 단원에 실제로 있는 정리본 종류만
     const cols = Object.entries(cfg.collections).filter(([k]) => data.pages.some(p => p.collection === k));
     if (!cols.some(([k]) => k === state.collection)) state.collection = cols[0]?.[0] || 'notes';
     let page = data.pages.find(p => p.id === state.pageId);
     if (page) state.collection = page.collection;
 
+    const keyOn = (p, b) => `${p.id}::${b.id}`;
+    const key = b => keyOn(page, b);
+    const drawKey = b => `${s}/${page.id}/${b.id}`;
+    const active = b => LEVEL_RANK[b.minLevel] === undefined || LEVEL_RANK[b.minLevel] <= LEVEL_RANK[state.difficulty];
+    // 지운 그림 안에 들어간 정리본 빈칸은 따로 풀지 않고 그림으로 푼다
+    const underFig = (p, b) => (store.mine[p.id] || []).some(f => f.k === 'f'
+      && b.x >= f.x - .3 && b.y >= f.y - .3 && b.x + b.w <= f.x + f.w + .3 && b.y + b.h <= f.y + f.h + .3);
+    const inPlay = (p, b) => {
+      const k = keyOn(p, b);
+      if (isMine(b)) return state.filter !== 'due' || isDue(store, k);
+      if (state.filter === 'mine' || underFig(p, b)) return false;
+      return state.filter === 'due' ? isDue(store, k) : active(b);
+    };
+    const itemsOf = p => (p.blanks || []).concat(store.mine[p.id] || []).filter(b => inPlay(p, b));
+    // 만드는 중에는 모든 쪽을 넘겨 볼 수 있게
     const pagesIn = () => data.pages.filter(p => p.collection === state.collection)
-      .filter(p => !state.reviewOnly || (p.blanks || []).some(b => store.marks[`${p.id}::${b.id}`] === 'review'));
+      .filter(p => state.filter === 'all' || make || itemsOf(p).length);
     if (!page || !pagesIn().includes(page)) page = pagesIn()[0] || null;
 
-    const key = b => `${page.id}::${b.id}`;
-    const active = b => LEVEL_RANK[b.minLevel] === undefined || LEVEL_RANK[b.minLevel] <= LEVEL_RANK[state.difficulty];
-    const activeBlanks = () => (page?.blanks || []).filter(active)
-      .filter(b => !state.reviewOnly || store.marks[key(b)] === 'review')
-      .sort((a, b) => (a.y - b.y) || (a.x - b.x));
+    const activeBlanks = () => (page ? itemsOf(page) : []).sort((a, b) => (a.y - b.y) || (a.x - b.x));
     const persist = () => {
       store.version = data.study.version;
       store.view = {collection: state.collection, chapter: 'all', pageId: page?.id, zoom: state.zoom, difficulty: state.difficulty};
       saveBlankStore(s, store);
     };
+    const pressed = (sel, attr, val) => $view.querySelectorAll(sel).forEach(x => x.setAttribute('aria-pressed', x.dataset[attr] === val));
 
     function shell() {
       document.title = `빈칸 채우기 · ${cfg.title}`;
@@ -393,13 +463,19 @@
           <div class="seg" role="group" aria-label="빈칸 난이도">
             ${Object.keys(LEVEL_RANK).map(k => `<button type="button" data-lv="${k}" aria-pressed="${state.difficulty === k}" title="${esc(cfg.levels[k])}">${LEVEL_LABEL[k]}</button>`).join('')}
           </div>
-          <label class="check"><input type="checkbox" id="review-only" ${state.reviewOnly ? 'checked' : ''}> 다시 볼 빈칸만</label>
+          <div class="seg" role="group" aria-label="무엇을 풀까">
+            ${[['all', '전체'], ['due', '오늘 다시 볼 것'], ['mine', '내 빈칸']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${state.filter === k}">${l}</button>`).join('')}
+          </div>
           <span class="grow"></span>
+          <div class="make-tools" role="group" aria-label="내가 만들기">
+            <button class="tool" type="button" data-make="w" aria-pressed="${make === 'w'}">${ICON.pen}빈칸 만들기</button>
+            <button class="tool" type="button" data-make="f" aria-pressed="${make === 'f'}">${ICON.erase}그림 지우기</button>
+          </div>
           <div class="seg" role="group" aria-label="확대">
             ${[100, 150, 200].map(z => `<button type="button" data-zoom="${z}" aria-pressed="${state.zoom === z}">${z}%</button>`).join('')}
           </div>
         </div>
-        <div class="blank-layout">
+        <div class="blank-layout${make ? ' is-making' : ''}">
           <section class="blank-main" aria-labelledby="page-title">
             <div class="page-head">
               <div><h2 id="page-title"></h2><div class="sub" id="page-sub"></div></div>
@@ -409,7 +485,8 @@
                 <button class="btn small" type="button" id="next-page" aria-label="다음 쪽">→</button>
               </div>
             </div>
-            <div class="sheet-window" id="sheet-window"><div class="sheet" id="sheet"></div></div>
+            <div class="make-hint" id="make-hint" role="status" hidden></div>
+            <div class="sheet-window" id="sheet-window"><div class="sheet${make ? ' is-making' : ''}" id="sheet"></div></div>
           </section>
           <aside class="card panel" id="panel" aria-label="빈칸 답 확인"></aside>
         </div>`;
@@ -418,29 +495,147 @@
       });
       $view.querySelectorAll('[data-lv]').forEach(btn => btn.onclick = () => {
         state.difficulty = btn.dataset.lv; selected = null;
-        $view.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+        pressed('[data-lv]', 'lv', state.difficulty);
         toast(`난이도 ${LEVEL_LABEL[state.difficulty]}: ${cfg.levels[state.difficulty]}`); draw();
       });
-      $view.querySelector('#review-only').onchange = e => {
-        state.reviewOnly = e.target.checked;
-        if (!pagesIn().includes(page)) page = pagesIn()[0] || null;
-        selected = null; draw();
-      };
+      $view.querySelectorAll('[data-filter]').forEach(btn => btn.onclick = () => {
+        state.filter = btn.dataset.filter; pressed('[data-filter]', 'filter', state.filter);
+        if (!page || !pagesIn().includes(page)) page = pagesIn()[0] || null;
+        shown.clear(); selected = null; draw();
+      });
+      $view.querySelectorAll('[data-make]').forEach(btn => btn.onclick = () => setMake(make === btn.dataset.make ? null : btn.dataset.make));
       $view.querySelectorAll('[data-zoom]').forEach(btn => btn.onclick = () => {
         state.zoom = Number(btn.dataset.zoom);
         $view.querySelectorAll('[data-zoom]').forEach(x => x.setAttribute('aria-pressed', x === btn));
-        document.getElementById('sheet').style.width = `${state.zoom}%`; persist();
+        document.getElementById('sheet').style.width = `${state.zoom}%`;
+        document.getElementById('sheet-window').classList.toggle('zoomed', state.zoom > 100); persist();
       });
       $view.querySelector('#prev-page').onclick = () => movePage(-1);
       $view.querySelector('#next-page').onclick = () => movePage(1);
+      bindMaking();
     }
 
     function movePage(d) {
       const list = pagesIn(); const i = list.indexOf(page);
       const next = list[i + d]; if (!next) return;
-      page = next; shown.clear(); selected = null; draw();
+      page = next; shown.clear(); selected = null; pick = null; draw();
       document.getElementById('sheet-window').scrollTo(0, 0);
       document.querySelector('.blank-main').scrollIntoView({block: 'start', behavior: 'smooth'});
+    }
+
+    /* ---- 내가 만들기: 정리본 위를 네모로 그어 빈칸을 만들거나 그림을 지운다 ---- */
+    function setMake(m) {
+      make = m; pick = null;
+      if (make && state.filter === 'due') { state.filter = 'all'; pressed('[data-filter]', 'filter', 'all'); }
+      pressed('[data-make]', 'make', make || '');
+      document.getElementById('sheet').classList.toggle('is-making', !!make);
+      $view.querySelector('.blank-layout').classList.toggle('is-making', !!make);
+      if (!page || !pagesIn().includes(page)) { page = pagesIn()[0] || null; shown.clear(); selected = null; }
+      draw();
+    }
+    function bindMaking() {
+      const sheetEl = document.getElementById('sheet');
+      const win = document.getElementById('sheet-window');
+      const ptrs = new Map();
+      let drag = null, pan = null;
+      const mid = () => { const a = [...ptrs.values()]; return {x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2}; };
+      const pctOf = e => {
+        const r = sheetEl.getBoundingClientRect();
+        return {x: Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)), y: Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100))};
+      };
+      const rectOf = (a, b) => ({x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y)});
+      const endDrag = () => { if (drag && drag.el) drag.el.remove(); drag = null; };
+      sheetEl.addEventListener('pointerdown', e => {
+        if (!make || !page) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+        // 두 손가락: 그리던 네모는 버리고 화면을 움직인다
+        if (ptrs.size === 2) { endDrag(); pan = mid(); return; }
+        if (ptrs.size > 2 || drag) return;
+        e.preventDefault();
+        try { sheetEl.setPointerCapture(e.pointerId); } catch (_) { /* 없어도 된다 */ }
+        const p = pctOf(e);
+        drag = {id: e.pointerId, a: p, b: p, sx: e.clientX, sy: e.clientY, el: null};
+      });
+      sheetEl.addEventListener('pointermove', e => {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+        if (pan && ptrs.size >= 2) {
+          const m = mid();
+          window.scrollBy(0, pan.y - m.y); win.scrollLeft += pan.x - m.x; pan = m;
+          return;
+        }
+        if (!drag || e.pointerId !== drag.id) return;
+        drag.b = pctOf(e);
+        if (!drag.el && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) {
+          drag.el = document.createElement('div');
+          drag.el.className = `make-rect${make === 'f' ? ' fig' : ''}`;
+          sheetEl.appendChild(drag.el);
+        }
+        if (drag.el) {
+          const r = rectOf(drag.a, drag.b);
+          Object.assign(drag.el.style, {left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%`});
+        }
+      });
+      const up = e => {
+        ptrs.delete(e.pointerId);
+        if (pan) { if (ptrs.size < 2) pan = null; return; }
+        if (!drag || e.pointerId !== drag.id) return;
+        const moved = !!drag.el, r = rectOf(drag.a, drag.b), at = drag.b;
+        endDrag();
+        if (e.type === 'pointercancel' || !make) return;
+        if (moved) {
+          const small = make === 'f' ? (r.w < 4 || r.h < 3) : (r.w < 1.2 || r.h < .7);
+          if (small) { toast(make === 'f' ? '그림을 조금 더 크게 감싸요.' : '조금 더 크게 그어요.'); return; }
+          addMine(r);
+        } else {
+          // 그냥 누르면 내가 만든 것을 고른다(없앨 때)
+          const hitB = (store.mine[page.id] || []).filter(b => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h).pop();
+          pick = hitB ? hitB.id : null;
+          paintBlanks(); hint();
+        }
+      };
+      sheetEl.addEventListener('pointerup', up);
+      sheetEl.addEventListener('pointercancel', up);
+    }
+    function addMine(r) {
+      const b = {id: `my-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, k: make,
+        x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.w.toFixed(2), h: +r.h.toFixed(2), t: today()};
+      (store.mine[page.id] || (store.mine[page.id] = [])).push(b);
+      // 만든 다음 날 처음 「오늘 다시 볼 것」에 나온다(만든 날 바로 풀면 너무 쉽다)
+      store.due[key(b)] = {lv: 0, d: addDays(today(), 1)};
+      pick = null; persist(); draw();
+      const told = ui().madeTip || 0;
+      if (told < 3) {
+        setUi({madeTip: told + 1});
+        toast(make === 'f' ? '그림을 지웠어요. 「다 만들었어요」를 누른 뒤 지운 자리를 누르면 기억으로 그려요.' : '빈칸을 만들었어요. 내일 「오늘 다시 볼 것」에 나와요.');
+      }
+    }
+    function removeMine(id) {
+      const list = store.mine[page.id] || [];
+      const i = list.findIndex(b => b.id === id); if (i < 0) return;
+      const [b] = list.splice(i, 1);
+      if (!list.length) delete store.mine[page.id];
+      delete store.marks[key(b)]; delete store.due[key(b)];
+      if (b.k === 'f') { D.store.del(drawKey(b)); delete drawn[b.id]; delete thumbs[b.id]; }
+      if (pick === id) pick = null;
+      if (selected === id) selected = null;
+      persist(); draw();
+      toast(b.k === 'f' ? '지운 그림을 원래대로 돌렸어요.' : '내 빈칸을 없앴어요.');
+    }
+    function hint() {
+      const el = document.getElementById('make-hint');
+      if (!el) return;
+      if (!make || !page) { el.hidden = true; el.innerHTML = ''; return; }
+      const n = (store.mine[page.id] || []).filter(b => b.k === make).length;
+      el.hidden = false;
+      el.innerHTML = `<p>${make === 'w'
+        ? '<b>빈칸 만들기</b> 외울 곳 위를 네모로 쓱 그어요. 만든 빈칸은 바로 가려지고, 내일 「오늘 다시 볼 것」에 나와요.'
+        : '<b>그림 지우기</b> 지울 그림을 네모로 크게 감싸요. 다 만든 뒤 지운 자리를 누르면 기억으로 그려요.'}
+        <span class="sub">이 쪽에 만든 ${make === 'w' ? '빈칸' : '그림'} ${n}개 · 만든 것을 누르면 없앨 수 있어요${coarse() ? ' · 두 손가락으로 밀면 화면이 움직여요' : ''}</span></p>
+        <div class="btn-row">${pick ? '<button class="btn small" type="button" id="del-pick">고른 것 없애기</button>' : ''}<button class="btn small primary" type="button" id="make-done">다 만들었어요</button></div>`;
+      el.querySelector('#make-done').onclick = () => setMake(null);
+      el.querySelector('#del-pick')?.addEventListener('click', () => removeMine(pick));
     }
 
     function draw() {
@@ -448,26 +643,30 @@
       const sheet = document.getElementById('sheet');
       if (!page) {
         sheet.innerHTML = '';
-        document.getElementById('page-title').textContent = '다시 볼 빈칸이 없어요';
-        document.getElementById('page-sub').textContent = '다시 보기로 표시한 빈칸이 여기 모여요.';
+        const mineView = state.filter === 'mine';
+        document.getElementById('page-title').textContent = mineView ? '아직 만든 빈칸이 없어요' : '오늘 다시 볼 것이 없어요';
+        document.getElementById('page-sub').textContent = mineView ? '위의 「빈칸 만들기」나 「그림 지우기」를 눌러 만들어 보세요.' : '「다시 보기」를 누른 빈칸과 다시 볼 날이 된 빈칸이 여기 모여요.';
         document.getElementById('page-progress').textContent = '';
-        document.getElementById('panel').innerHTML = `<p class="empty">다시 볼 빈칸이 없어요.<br>「다시 볼 빈칸만」을 끄면 모든 빈칸이 나와요.</p>`;
+        document.getElementById('panel').innerHTML = mineView
+          ? '<p class="empty">아직 만든 빈칸이 없어요.<br>「빈칸 만들기」로 외울 곳을 가려 보세요.</p>'
+          : '<p class="empty">오늘 다시 볼 것이 없어요.<br>「전체」를 누르면 모든 빈칸이 나와요.</p>';
+        hint();
         return;
       }
-      history.replaceState(null, '', `#/${s}/blank?page=${page.id}${state.reviewOnly ? '&review=1' : ''}`);
+      history.replaceState(null, '', `#/${s}/blank?page=${page.id}${state.filter === 'due' ? '&review=1' : state.filter === 'mine' ? '&mine=1' : ''}`);
       persist();
       document.getElementById('page-title').textContent = page.title;
-      document.getElementById('page-sub').textContent = `${cfg.collections[page.collection] || ''} · ${cfg.chapters[page.chapter]} · 난이도 ${LEVEL_LABEL[state.difficulty]}`;
+      document.getElementById('page-sub').textContent = `${cfg.collections[page.collection] || ''} · ${cfg.chapters[page.chapter]} · ${state.filter === 'mine' ? '내 빈칸' : state.filter === 'due' ? '오늘 다시 볼 것' : `난이도 ${LEVEL_LABEL[state.difficulty]}`}`;
       document.getElementById('page-progress').textContent = `${list.indexOf(page) + 1} / ${list.length}`;
       document.getElementById('prev-page').disabled = list.indexOf(page) <= 0;
       document.getElementById('next-page').disabled = list.indexOf(page) >= list.length - 1;
       sheet.style.width = `${state.zoom}%`;
+      document.getElementById('sheet-window').classList.toggle('zoomed', state.zoom > 100);
       sheet.innerHTML = `<img class="page" src="${esc(page.image)}" alt="${esc(page.title)} 빈칸 정리본" width="${page.width}" height="${page.height}" draggable="false">`;
       const frag = document.createDocumentFragment();
-      // 난이도 밖의 빈칸은 답을 채워 둔다
+      // 지금 풀지 않는 정리본 빈칸은 답을 채워 둔다
       for (const b of page.blanks || []) {
-        if (active(b) && !(state.reviewOnly && store.marks[key(b)] !== 'review')) continue;
-        if (!b.revealImage) continue;
+        if (inPlay(page, b) || !b.revealImage) continue;
         const img = document.createElement('img');
         img.className = 'restored'; img.src = b.revealImage; img.alt = '';
         Object.assign(img.style, {left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`});
@@ -475,29 +674,60 @@
       }
       activeBlanks().forEach((b, i) => {
         const btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'blank'; btn.dataset.id = b.id;
+        btn.type = 'button'; btn.dataset.id = b.id;
+        btn.className = isMine(b) ? `blank mine${b.k === 'f' ? ' fig' : ''}` : 'blank';
         btn.setAttribute('aria-label', `빈칸 ${i + 1}`);
         Object.assign(btn.style, {left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`});
-        btn.onclick = () => { select(b, true); };
+        btn.onclick = () => { if (make) return; if (b.k === 'f') openFig(b, btn); else select(b, true); };
         frag.appendChild(btn);
       });
       sheet.appendChild(frag);
       paintBlanks();
       drawPanel();
+      hint();
+      loadDrawings();
+    }
+
+    function loadDrawings() {
+      const p = page;
+      const figs = (store.mine[p.id] || []).filter(b => b.k === 'f');
+      if (!figs.length) return;
+      Promise.all(figs.map(b => D.store.get(`${s}/${p.id}/${b.id}`).then(rec => [b.id, rec || null]))).then(list => {
+        if (p !== page) return;
+        for (const [id, rec] of list) { drawn[id] = rec; delete thumbs[id]; }
+        paintBlanks();
+        if (figs.some(f => f.id === selected)) drawPanel();
+      });
     }
 
     function paintBlanks() {
       const blanks = activeBlanks();
       document.querySelectorAll('#sheet .blank').forEach(btn => {
         const b = blanks.find(x => x.id === btn.dataset.id); if (!b) return;
+        const n = blanks.indexOf(b) + 1;
         const isShown = shown.has(b.id);
         const m = store.marks[key(b)];
-        btn.classList.toggle('is-shown', isShown);
-        btn.classList.toggle('is-selected', selected === b.id);
+        const pin = m ? `<span class="pin ${m}"></span>` : '';
+        const markLabel = m === 'known' ? ', 외웠음' : m === 'review' ? ', 다시 보기' : '';
+        btn.classList.toggle('is-selected', selected === b.id && !make);
+        btn.classList.toggle('is-picked', !!make && pick === b.id);
         btn.setAttribute('aria-pressed', selected === b.id);
-        btn.innerHTML = (isShown && b.revealImage ? `<img src="${esc(b.revealImage)}" alt="">` : `<span class="num">${blanks.indexOf(b) + 1}</span>`)
-          + (m ? `<span class="pin ${m}"></span>` : '');
-        btn.setAttribute('aria-label', `빈칸 ${blanks.indexOf(b) + 1}${isShown ? `, 답 ${b.answer}` : ''}${m === 'known' ? ', 외웠음' : m === 'review' ? ', 다시 보기' : ''}`);
+        if (b.k === 'f') {
+          const rec = drawn[b.id];
+          const has = !!(rec && rec.strokes && rec.strokes.length);
+          btn.innerHTML = (has ? '' : `<span class="fig-label">${ICON.pen}기억으로 그리기</span>`) + pin;
+          if (has) {
+            let c = thumbs[b.id];
+            if (!c) { c = thumbs[b.id] = document.createElement('canvas'); c.className = 'fig-ink'; D.thumb(c, rec.strokes, b, page); }
+            btn.prepend(c);
+          }
+          btn.setAttribute('aria-label', `지운 그림 ${n}${has ? ', 내가 그린 그림 있음' : ''}${markLabel}. 누르면 기억으로 그리기`);
+          return;
+        }
+        btn.classList.toggle('is-shown', isShown);
+        if (isMine(b)) btn.innerHTML = (isShown ? '' : `<span class="num">${n}</span>`) + pin;
+        else btn.innerHTML = (isShown && b.revealImage ? `<img src="${esc(b.revealImage)}" alt="">` : `<span class="num">${n}</span>`) + pin;
+        btn.setAttribute('aria-label', `${isMine(b) ? '내 빈칸' : '빈칸'} ${n}${isShown && !isMine(b) ? `, 답 ${b.answer}` : ''}${markLabel}`);
       });
     }
 
@@ -517,9 +747,44 @@
     }
     function mark(b, value) {
       const k = key(b);
-      if (store.marks[k] === value) delete store.marks[k]; else store.marks[k] = value;
+      // 다시 볼 날이 된 외웠음은 한 번 더 누르면 지우지 않고 다음 날짜로 미룬다
+      if (store.marks[k] === value && !(value === 'known' && isDue(store, k))) { delete store.marks[k]; delete store.due[k]; }
+      else { store.marks[k] = value; setDue(store, k, value); }
       shown.add(b.id); persist(); paintBlanks(); drawPanel();
       if (store.marks[k] === 'known') setTimeout(nextBlank, 250);
+    }
+    function dueNote(b) {
+      const k = key(b), d = store.due[k];
+      if (store.marks[k] !== 'known' || !d) return '';
+      const n = daysUntil(d.d);
+      return `<p class="note due-note">${n > 0 ? `${n}일 뒤에 다시 나와요.` : '오늘 다시 볼 차례예요.'}</p>`;
+    }
+
+    /* ---- 지운 그림: 기억으로 그리기 판 ---- */
+    function openFig(b, opener) {
+      selected = b.id; paintBlanks(); drawPanel();
+      const p = page, k = key(b), dk = drawKey(b);
+      D.store.get(dk).then(rec => D.openPad({
+        unit: cfg.title, title: p.title, page: p, region: b,
+        context: (p.blanks || []).filter(x => !inPlay(p, x) && !underFig(p, x)),
+        answers: p.blanks || [],
+        saved: rec || null,
+        // 다시 볼 날이 된 그림은 빈 종이에서 다시 그린다
+        fresh: !rec || isDue(store, k),
+        opener, toast,
+        onSave: r => {
+          drawn[b.id] = r; delete thumbs[b.id];
+          D.store.set(dk, r);
+          if (page === p) paintBlanks();
+        },
+        onRate: (value, pred) => {
+          store.marks[k] = value; setDue(store, k, value); persist();
+          if (page === p) { paintBlanks(); drawPanel(); }
+          if (value === 'review' && pred === 'high') toast('자신 있었는데 다른 곳이 있었네요. 이렇게 고친 곳이 오래 남아요.');
+          else if (value === 'known') toast(`${daysUntil(store.due[k].d)}일 뒤에 다시 그려 봐요.`);
+          else toast('오늘 다시 볼 것에 넣었어요. 조금 뒤에 한 번 더 그려 봐요.');
+        },
+      }));
     }
 
     function drawPanel() {
@@ -529,31 +794,52 @@
       const b = blanks.find(x => x.id === selected);
       const list = pagesIn();
       const library = list.map(p => {
-        const all = (p.blanks || []).filter(active);
-        const k = all.filter(x => store.marks[`${p.id}::${x.id}`] === 'known').length;
+        const all = itemsOf(p);
+        const k = all.filter(x => store.marks[keyOn(p, x)] === 'known').length;
         return `<button type="button" data-page="${p.id}" aria-current="${p === page}"><b>${esc(p.title)}</b><span>${k}/${all.length}</span></button>`;
       }).join('');
+      const nextBtn = '<button class="btn primary" type="button" id="next-blank">다음 빈칸 →</button>';
       let body;
       if (!b) {
+        const tip = state.filter === 'all' && !make && !(store.mine[page.id] || []).length
+          ? '<p class="note tip">외울 곳을 직접 가리려면 위의 「빈칸 만들기」, 그림을 지우고 기억으로 그리려면 「그림 지우기」를 눌러요.</p>' : '';
         body = `<div class="answer is-hidden">빈칸을 누르거나 아래 단추로 시작해요.</div>
           <p class="note">답을 보기 전에 머릿속으로 먼저 떠올려 보세요. 답만 보고 넘어가면 외웠음으로 기록되지 않아요.</p>
+          ${tip}
           <button class="btn primary" type="button" id="next-blank">${blanks.length ? '첫 빈칸부터 →' : '이 쪽에는 빈칸이 없어요'}</button>`;
+      } else if (b.k === 'f') {
+        const rec = drawn[b.id];
+        const has = !!(rec && rec.strokes && rec.strokes.length);
+        const rate = rec && rec.rate ? ` 스스로 매긴 것: ${rec.rate === 'known' ? '거의 같아요' : '다시 볼래요'}.` : '';
+        body = `<div class="answer is-hidden">지운 그림이에요. 기억으로 그려 봐요.</div>
+          <p class="note">${has ? `지난번에 그린 그림이 있어요.${rate}` : '원본을 보기 전에 기억나는 대로 그리고, 다 그리면 원본과 겹쳐 비교해요.'}</p>
+          ${dueNote(b)}
+          <button class="btn ink" type="button" id="open-fig">${has && !isDue(store, key(b)) ? '그림 열기' : '그리러 가기'}</button>
+          ${nextBtn}
+          <button class="btn small ghost" type="button" id="del-mine">지운 그림 되돌리기</button>`;
       } else {
         const isShown = shown.has(b.id);
         const m = store.marks[key(b)];
-        const ctx = (b.contexts && b.contexts[state.difficulty]) || b.context || '';
+        const mine = isMine(b);
+        const ctx = mine ? '' : ((b.contexts && b.contexts[state.difficulty]) || b.context || '');
+        const answer = mine
+          ? '<canvas class="crop" id="mine-crop" role="img" aria-label="가린 곳의 원본"></canvas>'
+          : `<mark>${esc(b.answer)}</mark>`;
         body = `
-          <div class="answer ${isShown ? '' : 'is-hidden'}">${isShown ? `<mark>${esc(b.answer)}</mark>` : '무엇이 들어갈까요?'}</div>
+          <div class="answer ${isShown ? '' : 'is-hidden'}">${isShown ? answer : mine ? '내가 가린 곳이에요. 무엇이었을까요?' : '무엇이 들어갈까요?'}</div>
           ${!isShown && b.hint ? `<div class="hint">힌트: ${esc(b.hint)}</div>` : ''}
           ${isShown && ctx ? `<div class="context">${esc(ctx.replace('[ 빈칸 ]', `[ ${b.answer} ]`))}</div>` : ''}
           ${isShown ? `<div class="mark-row">
               <button class="btn ${m === 'known' ? 'ok' : ''}" type="button" id="mark-known" aria-pressed="${m === 'known'}">✓ 외웠음</button>
               <button class="btn ${m === 'review' ? 'review' : ''}" type="button" id="mark-review" aria-pressed="${m === 'review'}">다시 보기</button>
             </div>` : `<button class="btn ink" type="button" id="reveal">답 보기</button>`}
-          <button class="btn primary" type="button" id="next-blank">다음 빈칸 →</button>`;
+          ${dueNote(b)}
+          ${nextBtn}
+          ${mine ? '<button class="btn small ghost" type="button" id="del-mine">이 빈칸 없애기</button>' : ''}`;
       }
+      const label = b ? `${b.k === 'f' ? '지운 그림' : isMine(b) ? '내 빈칸' : '빈칸'} ${blanks.indexOf(b) + 1} / ${blanks.length}` : `이 쪽 빈칸 ${blanks.length}개`;
       panel.innerHTML = `
-        <div class="kicker"><span>${b ? `빈칸 ${blanks.indexOf(b) + 1} / ${blanks.length}` : `이 쪽 빈칸 ${blanks.length}개`}</span><span>외웠음 ${known}/${blanks.length}</span></div>
+        <div class="kicker"><span>${label}</span><span>외웠음 ${known}/${blanks.length}</span></div>
         ${bar([[pct(known, blanks.length), 'ok']])}
         ${body}
         <details class="side-only" ${innerWidth > 860 ? 'open' : ''}><summary>쪽 목록 (${list.length})</summary><div class="page-list">${library}</div></details>`;
@@ -561,12 +847,18 @@
       panel.querySelector('#reveal')?.addEventListener('click', () => select(b, true));
       panel.querySelector('#mark-known')?.addEventListener('click', () => mark(b, 'known'));
       panel.querySelector('#mark-review')?.addEventListener('click', () => mark(b, 'review'));
+      panel.querySelector('#open-fig')?.addEventListener('click', e => openFig(b, e.currentTarget));
+      panel.querySelector('#del-mine')?.addEventListener('click', () => removeMine(b.id));
+      const crop = panel.querySelector('#mine-crop');
+      if (crop) D.answerCrop(crop, page, b, page.blanks || []).catch(() => {});
       panel.querySelectorAll('[data-page]').forEach(btn => btn.onclick = () => {
-        page = data.pages.find(p => p.id === btn.dataset.page); shown.clear(); selected = null; draw();
+        page = data.pages.find(p => p.id === btn.dataset.page); shown.clear(); selected = null; pick = null; draw();
       });
     }
 
     const onKey = e => {
+      if (document.documentElement.classList.contains('pad-open')) return;
+      if (make) { if (e.key === 'Escape') setMake(null); return; }
       if (e.target.closest('input,select,textarea')) return;
       if (e.key === 'ArrowRight') movePage(1);
       else if (e.key === 'ArrowLeft') movePage(-1);
@@ -574,11 +866,12 @@
         if (e.target.closest('button')) return;
         e.preventDefault();
         const b = activeBlanks().find(x => x.id === selected);
-        if (b && !shown.has(b.id)) select(b, true); else nextBlank();
+        if (b && b.k === 'f') openFig(b);
+        else if (b && !shown.has(b.id)) select(b, true); else nextBlank();
       }
     };
     document.addEventListener('keydown', onKey);
-    cleanup = () => document.removeEventListener('keydown', onKey);
+    cleanup = () => { document.removeEventListener('keydown', onKey); D.closePad(); };
     shell(); draw();
   }
 
@@ -606,7 +899,7 @@
     if (!items.length) {
       $view.innerHTML = `<div class="quiz-wrap"><a class="crumb" href="#/${s}">← ${esc(cfg.title)}</a>
         <div class="card empty">${!data.quiz.length
-          ? `<h2>이 단원은 아직 시험 문제가 없어요</h2><p>빈칸 채우기로 먼저 공부해요.</p><a class="btn primary" href="#/${s}/blank">빈칸 채우기</a>`
+          ? `<h2>이 단원은 빈칸 채우기로 공부해요</h2><p>시험 문제는 따로 없어요.</p><a class="btn primary" href="#/${s}/blank">빈칸 채우기</a>`
           : `<h2>${mode === 'wrong' ? '다시 풀 문제가 없어요' : '문제가 없어요'}</h2><p>${mode === 'wrong' ? '틀린 문제를 모두 다시 맞혔어요.' : ''}</p><a class="btn primary" href="#/${s}/quiz?ch=all">새 문제 풀기</a>`}</div></div>`;
       return;
     }
@@ -722,7 +1015,7 @@
     $view.innerHTML = `
       <a class="crumb" href="#/${s}">← ${esc(cfg.title)}</a>
       <h1>오답함</h1>
-      <p class="lead">${hasQuiz ? '틀린 문제는 다시 맞히면 빠지고, 다시 볼 빈칸은 외웠음으로 바꾸면 빠져요.' : '다시 볼 빈칸은 외웠음으로 바꾸면 빠져요.'}</p>
+      <p class="lead">${hasQuiz ? '틀린 문제는 다시 맞히면 빠져요. ' : ''}오늘 다시 볼 빈칸은 외웠음으로 바꾸면 빠지고, 정해진 날(1, 3, 7, 14, 30일 뒤)에 다시 돌아와요.</p>
       <div class="review-grid section" style="margin-top:16px">
         ${hasQuiz ? `<div class="card review-card">
           <h2>틀린 문제</h2><div class="big">${wrongQs.length}</div>
@@ -731,9 +1024,14 @@
           ${wrongQs.length ? `<ul class="wrong-list">${wrongQs.slice(0, 12).map(x => `<li><span>${esc(x.topic)}</span><span>${rec[x.id].n}번 풂</span></li>`).join('')}</ul>` : ''}
         </div>` : ''}
         <div class="card review-card">
-          <h2>다시 볼 빈칸</h2><div class="big">${b.review}</div>
-          <p>빈칸 ${b.total}개 중 외웠음 ${b.known}개</p>
-          ${b.review ? `<a class="btn primary" href="#/${s}/blank?review=1">다시 볼 빈칸만 보기 →</a>` : `<a class="btn" href="#/${s}/blank">빈칸 채우러 가기</a>`}
+          <h2>오늘 다시 볼 것</h2><div class="big">${b.due}</div>
+          <p>정리본 빈칸 ${b.total}개 중 외웠음 ${b.known}개</p>
+          ${b.due ? `<a class="btn primary" href="#/${s}/blank?review=1">오늘 다시 볼 것만 보기 →</a>` : `<a class="btn" href="#/${s}/blank">빈칸 채우러 가기</a>`}
+        </div>
+        <div class="card review-card">
+          <h2>내가 만든 빈칸·그림</h2><div class="big">${b.mine}</div>
+          <p>${b.mine ? '내가 가린 곳과 지운 그림만 모아서 풀어요.' : '정리본에서 외울 곳을 직접 가려 보세요.'}</p>
+          ${b.mine ? `<a class="btn primary" href="#/${s}/blank?mine=1">내 빈칸만 풀기 →</a>` : `<a class="btn" href="#/${s}/blank?make=w">빈칸 만들러 가기</a>`}
         </div>
         ${hasQuiz ? `<div class="card review-card">
           <h2>아직 안 푼 문제</h2><div class="big">${q.total - q.tried}</div>

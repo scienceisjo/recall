@@ -18,9 +18,14 @@ body[data-subject="animal"],.subject-card[data-s="animal"]{--accent:#9b4c3c;--ac
 body[data-subject="solar"],.subject-card[data-s="solar"]{--accent:#3d5a80;--accent-soft:#e8eef6;--accent-ink:#2c4463;--hl:rgba(160,190,232,.62)}
 
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background-color:var(--paper);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;word-break:keep-all;overflow-wrap:break-word;
+body{margin:0;background-color:var(--paper);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6;word-break:keep-all;overflow-wrap:break-word;font-synthesis:none;
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px}
+/* 글씨 진하게(2026-12-02 선생님 요청, Handy Note 와 같은 방법): 손글씨 획이 가늘어 흐리다.
+   글자 둘레에 같은 색 선을 얇게 둘러 획을 두껍게 한다. 굵기는 글자 크기에 비례(.025em = 17px 글자에 약 .42px)해서 큰 제목도 같은 진하기로 보인다. */
+body,body *{-webkit-text-stroke:.025em currentColor}
+svg text,svg tspan{-webkit-text-stroke:0}
 a{color:inherit}
 button,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -101,6 +106,14 @@ select{font-size:16px;min-height:40px;padding:6px 30px 6px 10px;border:1.5px sol
 .steps li{padding:16px;counter-increment:s}
 .steps li:before{content:counter(s) ".";display:block;color:var(--red);font-size:26px;line-height:1;margin-bottom:8px}
 .steps p{margin:0;font-size:16px;color:var(--muted)}
+.stat.due strong{color:var(--red)}
+/* 왜 이렇게 공부하나요 — 연구 근거 */
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.why .card{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.why h3{margin:0;font-size:19px}
+.why h3::before{content:'';display:inline-block;width:.55em;height:.55em;margin-right:.35em;border:2px solid var(--red);border-radius:50%;vertical-align:.1em}
+.why p{margin:0;font-size:16px;color:var(--muted)}
+.why cite{margin-top:auto;font-style:normal;font-size:13.5px;color:var(--faint);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-text-stroke:0}
 .storage-box{padding:16px 18px;font-size:16px;color:var(--muted)}
 .storage-box h2{color:var(--ink)}
 .storage-box p{margin:0 0 10px}
@@ -139,7 +152,9 @@ select{font-size:16px;min-height:40px;padding:6px 30px 6px 10px;border:1.5px sol
 .page-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 8px}
 .page-head h2{margin:0;font-size:22px;color:var(--ink)}
 .page-head .sub{font-size:15px;color:var(--muted)}
-.sheet-window{overflow:auto;border:1px solid var(--line-strong);border-radius:4px;background:#ece8df;-webkit-overflow-scrolling:touch;max-height:calc(100dvh - 150px)}
+/* 100% 는 쪽 전체가 늘어나고 화면 전체가 넘어간다(창 안 스크롤과 화면 스크롤이 겹치지 않게).
+   150·200% 로 키우면 넓은 화면에서만 창 높이를 화면에 맞춰 가로·세로 막대가 다 보이게 한다(아래 @media min-width:861px) */
+.sheet-window{overflow:auto;border:1px solid var(--line-strong);border-radius:4px;background:#ece8df;-webkit-overflow-scrolling:touch}
 .sheet{position:relative;margin:0 auto;line-height:0;background:#fff}
 .sheet>img.page{width:100%;height:auto;display:block;user-select:none;-webkit-user-drag:none}
 .restored{position:absolute;pointer-events:none;object-fit:fill}
@@ -154,7 +169,61 @@ select{font-size:16px;min-height:40px;padding:6px 30px 6px 10px;border:1.5px sol
 .blank .pin.review{background:var(--review)}
 .blank .num{position:absolute;left:3px;top:50%;transform:translateY(-50%);font:12px/1 var(--font);color:#3f7a62;pointer-events:none}
 .blank.is-shown .num{display:none}
-.panel{position:sticky;top:76px;padding:16px;display:flex;flex-direction:column;gap:10px}
+/* 내가 만든 빈칸: 포스트잇으로 가린 모양 */
+.blank.mine{z-index:2;background:#fff1a8;border:1px solid #dfbd4c;border-radius:2px;box-shadow:0 1px 2px rgba(120,90,20,.22)}
+.blank.mine:hover{background:#ffe680;mix-blend-mode:normal}
+.blank.mine .num{color:#8a6a10}
+.blank.mine.is-shown{background:transparent;border:1.5px dashed #d4a017;box-shadow:none}
+/* 지운 그림: 모눈종이로 덮은 자리. 그린 그림이 있으면 그 위에 보인다 */
+.blank.mine.fig{background-color:#fffefa;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px;border:1.5px dashed rgba(192,57,43,.6);box-shadow:none;overflow:hidden}
+.blank.mine.fig:hover{background-color:#fff8dc}
+.fig-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fig-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:4px;font:16px/1.2 var(--font);color:var(--red);text-align:center}
+.fig-label svg{width:17px;height:17px;flex:none}
+.blank.mine.is-picked{outline:2.5px solid var(--red);outline-offset:2px}
+/* 만드는 중: 정리본 위를 끌면 네모가 생긴다 */
+.sheet.is-making{touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
+.sheet.is-making>*{pointer-events:none}
+.make-rect{position:absolute;z-index:5;border:2px dashed var(--red);background:rgba(255,232,120,.4);pointer-events:none}
+.make-rect.fig{background:rgba(255,254,250,.75)}
+.make-hint{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;margin:0 0 10px;padding:10px 14px;background:#fff8d8;border:1.5px dashed #dfbd4c;border-radius:6px}
+.make-hint p{margin:0;font-size:16px;line-height:1.5}
+.make-hint b{font-weight:400;color:var(--red);margin-right:4px}
+.make-hint .sub{display:block;font-size:14px;color:var(--muted)}
+.make-tools{display:inline-flex;gap:6px}
+.tool{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:6px 12px;border-radius:6px;border:1.5px solid var(--line-strong);background:var(--sheet);font-size:16px;white-space:nowrap}
+.tool svg{width:17px;height:17px;flex:none}
+.tool:hover{border-color:var(--ink)}
+.tool[aria-pressed="true"]{background:#fff1a8;border-color:#d4a017}
+.panel .crop{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:3px;background:#fff}
+.panel .note.tip{color:#7a5115}
+.panel .due-note{color:var(--accent-ink)}
+
+/* 기억으로 그리기 판 */
+html.pad-open{overflow:hidden}
+.pad{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+.pad-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;border-bottom:2px solid rgba(192,57,43,.35);background:#fcfbf7f2}
+.pad-top h2{margin:0;font-size:22px;color:var(--ink)}
+.pad-top h2 span{background:linear-gradient(var(--hl-y),var(--hl-y)) no-repeat 0 82%/100% 48%;padding:0 .1em}
+.pad-sub{font-size:14px;color:var(--muted)}
+.pad-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px}
+.pad .grow{flex:1}
+.pens{display:flex;align-items:center;gap:6px}
+.pens button{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:2px solid var(--line-strong);background:var(--sheet)}
+.pens button i{display:block;width:18px;height:18px;border-radius:50%}
+.pens button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--sheet),0 0 0 1px var(--ink)}
+.pens .eraser{width:auto;padding:0 12px;border-radius:20px;font-size:15px}
+.pad-stage-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 12px}
+.pad-stage{position:relative;background:#fff;border:1px solid var(--line-strong);box-shadow:0 3px 14px rgba(36,48,59,.14)}
+.pad-stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.pad-orig{pointer-events:none;opacity:0;transition:opacity .2s}
+.pad-ink{touch-action:none;cursor:crosshair}
+.pad-peek{position:absolute;right:8px;top:8px;z-index:2;padding:3px 10px;border-radius:6px;background:var(--ink);color:#fff;font-size:16px}
+.pad-foot{display:flex;flex-direction:column;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1.5px dashed var(--line-strong);background:#fcfbf7f2}
+.pad-foot .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pad-help{margin:0;font-size:15.5px;color:var(--muted)}
+.pad-help b{font-weight:400;color:var(--red)}
+.panel{position:sticky;top:76px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:calc(100dvh - 88px);overflow:auto}
 .panel .kicker{font-size:15px;color:var(--muted);display:flex;justify-content:space-between}
 .panel .answer{font-size:27px;line-height:1.35;min-height:1.4em;color:var(--ink)}
 .panel .answer mark{--hl:var(--hl-y)}
@@ -208,7 +277,7 @@ select{font-size:16px;min-height:40px;padding:6px 30px 6px 10px;border:1.5px sol
 .explain{margin-top:10px;padding:12px 14px;border-left:3px solid var(--accent);background:#f6f5ef;border-radius:0 4px 4px 0;font-size:17px;line-height:1.75}
 .explain .model{display:block;margin-bottom:8px;color:var(--ink)}
 .explain .model b{font-weight:400;color:var(--accent-ink);background:linear-gradient(var(--hl),var(--hl)) no-repeat 0 80%/100% 50%}
-.explain b{font-weight:700}
+.explain b{font-weight:400;color:var(--accent-ink);-webkit-text-stroke-width:.045em}
 .selfcheck{margin-top:12px}
 .selfcheck p{margin:0 0 8px;font-size:16px;color:var(--muted)}
 textarea.myanswer{width:100%;min-height:90px;font-size:17px;padding:10px 12px;border:1.5px solid var(--line-strong);border-radius:4px;resize:vertical;
@@ -232,14 +301,31 @@ textarea.myanswer{width:100%;min-height:90px;font-size:17px;padding:10px 12px;bo
 .wrong-list li{list-style:none;font-size:16px;padding:7px 12px;border-radius:4px;background:#f3f2ec;display:flex;justify-content:space-between;gap:8px}
 .wrong-list ul{padding:0;margin:0}
 
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-size:16px;z-index:60;box-shadow:0 6px 20px #0003;max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-size:16px;z-index:90;box-shadow:0 6px 20px #0003;max-width:calc(100% - 32px);text-align:center}
 
 /* 아래 띠 — 노트 쪽 아래 머리말처럼 */
 #app-credit{margin-top:24px;padding:18px 16px calc(24px + env(safe-area-inset-bottom));border-top:2px solid rgba(47,125,76,.42);text-align:center;font-size:15px;color:var(--muted)}
 #app-credit .motto{font-size:19px;color:#9b4c3c;margin-bottom:4px}
 #app-credit .credit-small{font-size:14px;margin-top:4px}
 
-/* 휴대폰 */
+/* 넓은 화면(노트북 · 가로 태블릿 · 큰 모니터) */
+@media (min-width:861px){
+  .sheet-window.zoomed{max-height:calc(100dvh - 84px)}
+}
+@media (min-width:1280px){
+  /* 빈칸 화면은 정리본을 크게 보도록 더 넓게 쓴다 */
+  main:has(.blank-layout){max-width:1440px}
+  .blank-layout{grid-template-columns:minmax(0,1fr) 330px;gap:22px}
+}
+/* 낮은 화면(가로로 든 휴대폰, 작은 노트북 창): 위 띠를 따라오지 않게 해서 정리본 볼 자리를 넓힌다 */
+@media (max-height:500px){
+  .topbar{position:static}
+}
+@media (max-height:500px) and (min-width:861px){
+  .panel{top:8px;max-height:calc(100dvh - 16px)}
+}
+
+/* 휴대폰 · 세로 태블릿 */
 @media (max-width:860px){
   .blank-layout{grid-template-columns:1fr}
   .panel{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;border-radius:10px 10px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));gap:8px;box-shadow:0 -6px 24px #3a2c1426;max-height:46dvh;overflow:auto}
@@ -247,6 +333,16 @@ textarea.myanswer{width:100%;min-height:90px;font-size:17px;padding:10px 12px;bo
   .panel .side-only{display:none}
   .blank-main{padding-bottom:230px}
   .sheet-window{max-height:none}
+  /* 만드는 중에는 답 칸 대신 안내 띠를 아래에 붙인다 */
+  .blank-layout.is-making .panel{display:none}
+  .blank-layout.is-making .make-hint{position:fixed;left:0;right:0;bottom:0;z-index:31;margin:0;border-radius:10px 10px 0 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #3a2c1426}
+}
+/* 가로로 든 휴대폰: 아래에서 올라오는 답 칸이 화면 절반을 가리므로 오른쪽 칸으로 옮긴다 */
+@media (max-width:860px) and (min-width:560px) and (orientation:landscape){
+  .blank-layout{grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+  .panel{position:sticky;top:8px;left:auto;right:auto;bottom:auto;z-index:1;border-radius:var(--radius);padding:12px;box-shadow:none;max-height:calc(100dvh - 16px)}
+  .blank-main{padding-bottom:0}
+  .panel .answer{font-size:21px}
 }
 @media (max-width:720px){
   .topbar{flex-wrap:wrap;padding-bottom:0}
@@ -264,6 +360,31 @@ textarea.myanswer{width:100%;min-height:90px;font-size:17px;padding:10px 12px;bo
   .qprompt{font-size:18px}
   .toolbar{padding:8px}
   .toolbar .seg button{padding:6px 10px}
+}
+/* 그리기 판: 휴대폰은 여백을 줄이고, 가로로 든 낮은 화면은 도구를 오른쪽 칸으로 */
+@media (max-width:600px){
+  .pad-top{padding:6px 12px}
+  .pad-top h2{font-size:20px}
+  .pad-tools{padding:6px 12px;gap:6px}
+  .pad-tools .btn.small{padding:5px 9px}
+  .pens button{width:36px;height:36px}
+  .pad-stage-wrap{padding:4px 6px}
+  .pad-foot{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+  .pad-foot .btn{min-height:40px;padding:7px 12px;font-size:16px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .pad{display:grid;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top top" "stage tools" "stage foot"}
+  .pad-top{grid-area:top;padding:4px 12px}
+  .pad-top h2{font-size:19px}
+  .pad-sub{display:none}
+  .pad-tools{grid-area:tools;gap:6px;padding:6px 10px;border-left:1.5px dashed var(--line-strong)}
+  .pad-tools .grow{display:none}
+  .pad-tools .btn.small,.pad-tools .seg button{padding:4px 9px}
+  .pens button{width:34px;height:34px}
+  .pad-stage-wrap{grid-area:stage}
+  .pad-foot{grid-area:foot;overflow:auto;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:0;border-left:1.5px dashed var(--line-strong)}
+  .pad-foot .btn{min-height:38px;padding:6px 11px;font-size:15.5px}
+  .pad-foot .pad-help{order:9;font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media print{.topbar,.toolbar,.panel,#app-credit,.quiz-foot{display:none!important}body{background:#fff}}
