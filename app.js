@@ -1,4 +1,4 @@
-/* 빈칸 학습실 통합판 — 전기와 자기 · 별과 우주 · 동물과 에너지 · 태양계
+/* 빈칸 학습실 통합판 — 전기와 자기 · 별과 우주 · 동물과 에너지 · 힘의 작용 · 태양계
  * 서버 없음. 학습 기록은 이 브라우저 localStorage 에만 저장한다.
  * 빈칸 기록 키는 예전 단독판(electric-recall · stars-recall)과 같게 두어,
  * 같은 주소(scienceisjo.github.io)에서 쓰던 기록이 그대로 이어지게 한다.
@@ -28,6 +28,14 @@
       key: 'science-is-jo:animal-recall:v1',
       chapters: {1: '영양소와 소화', 2: '순환', 3: '호흡', 4: '세포호흡과 배설', 9: '더 챙겨 둘 개념'},
       order: [1, 2, 3, 4, 9],
+      collections: {notes: '손글씨 단권화'},
+      levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
+    },
+    force: {
+      title: '힘의 작용', grade: '중1 과학 Ⅴ',
+      key: 'science-is-jo:force-recall:v1',
+      chapters: {1: '힘의 표현과 평형', 2: '중력과 탄성력', 3: '마찰력과 부력', 4: '알짜힘과 운동 상태', 5: '일상생활 속 힘', 0: '찐막 한 장 정리'},
+      order: [1, 2, 3, 4, 5, 0],
       collections: {notes: '손글씨 단권화'},
       levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
     },
@@ -376,6 +384,12 @@
       ['final-blank-medium.pdf', '찐막 한 장 빈칸(중)', 'PDF'],
     ],
     animal: [
+      ['notes-blank-low.pdf', '손글씨 단권화 빈칸(하)', 'PDF'],
+      ['notes-blank-medium.pdf', '손글씨 단권화 빈칸(중)', 'PDF'],
+      ['notes-blank-high.pdf', '손글씨 단권화 빈칸(상)', 'PDF'],
+      ['notes-answer.pdf', '손글씨 단권화 정답', 'PDF'],
+    ],
+    force: [
       ['notes-blank-low.pdf', '손글씨 단권화 빈칸(하)', 'PDF'],
       ['notes-blank-medium.pdf', '손글씨 단권화 빈칸(중)', 'PDF'],
       ['notes-blank-high.pdf', '손글씨 단권화 빈칸(상)', 'PDF'],
