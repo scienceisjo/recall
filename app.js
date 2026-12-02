@@ -1,4 +1,4 @@
-/* 빈칸 학습실 통합판 — 전기와 자기 · 별과 우주 · 동물과 에너지 · 힘의 작용 · 태양계
+/* Recall Note 통합판 — 전기와 자기 · 별과 우주 · 동물과 에너지 · 힘의 작용 · 태양계
  * 서버 없음. 학습 기록은 이 브라우저 localStorage 에만 저장한다.
  * 빈칸 기록 키는 예전 단독판(electric-recall · stars-recall)과 같게 두어,
  * 같은 주소(scienceisjo.github.io)에서 쓰던 기록이 그대로 이어지게 한다.
@@ -207,7 +207,7 @@
 
   /* ---------- 처음 화면 ---------- */
   async function renderHome() {
-    document.title = '빈칸 학습실 | 과학이조선생';
+    document.title = 'Recall Note | 과학이조선생';
     const cards = await Promise.all(Object.entries(SUBJECTS).map(async ([s, cfg]) => {
       let stats = '';
       try {
@@ -230,7 +230,7 @@
     }));
     $view.innerHTML = `
       <section class="hero">
-        <h1><span>빈칸 학습실</span></h1>
+        <h1><span>Recall Note</span></h1>
         <p class="lead">승재쌤 손글씨 노트로 복습해요. 빈칸을 떠올려 채우고, 외울 곳은 직접 가리고, 지운 그림은 기억으로 다시 그려요. 기록은 지금 쓰는 기기에만 남아요.</p>
       </section>
       <section class="subjects" aria-label="단원 고르기">${cards.join('')}</section>
@@ -275,7 +275,7 @@
       const blob = new Blob([JSON.stringify(payload)], {type: 'application/json'});
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `빈칸학습실_기록_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `RecallNote_기록_${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
@@ -291,7 +291,7 @@
         if (p.quiz && typeof p.quiz === 'object') writeJSON(QUIZ_KEY, p.quiz);
         if (Array.isArray(p.drawings)) for (const [k, v] of p.drawings) if (typeof k === 'string' && v && Array.isArray(v.strokes)) await window.RecallDraw.store.set(k, v);
         toast('기록을 불러왔어요.'); route();
-      } catch (_) { toast('빈칸 학습실 기록 파일이 아니에요.'); }
+      } catch (_) { toast('Recall Note 기록 파일이 아니에요.'); }
       file.value = '';
     };
   }
@@ -299,7 +299,7 @@
   /* ---------- 단원 화면 ---------- */
   function renderSubject(s, data) {
     const cfg = SUBJECTS[s];
-    document.title = `${cfg.title} | 빈칸 학습실`;
+    document.title = `${cfg.title} | Recall Note`;
     const b = blankStats(s, data), q = quizStats(s, data);
     const store = blankStore(s);
     const lastPage = store.view && data.pages.find(p => p.id === store.view.pageId);
@@ -458,7 +458,38 @@
       .filter(p => state.filter === 'all' || make || itemsOf(p).length);
     if (!page || !pagesIn().includes(page)) page = pagesIn()[0] || null;
 
-    const activeBlanks = () => (page ? itemsOf(page) : []).sort((a, b) => (a.y - b.y) || (a.x - b.x));
+    // 빈칸 차례: 정리본 빈칸은 자료에 적힌 차례(만든 사람이 정한 읽는 차례 — 2열 쪽은 1열 위→아래 다음 2열)를 그대로 쓴다.
+    // 쪽 전체를 위→아래로 다시 늘어놓으면 1열·2열을 오간다(2026-12-03 선생님 지적).
+    // 내가 뚫은 빈칸은 읽는 차례로 그보다 앞에 오는 마지막 정리본 빈칸 바로 뒤에 끼운다.
+    // 2열 쪽(정리본 빈칸이 1열 것을 다 적은 뒤 2열 것을 적은 쪽)은 열 먼저, 아니면 줄 먼저 읽는다.
+    const side = b => b.x + b.w / 2 >= 50;
+    const twoCol = p => {
+      const own = p.blanks || [];
+      if (!own.some(side) || own.every(side)) return p.height > p.width; // 한쪽에만 있으면 알 수 없다 → 세로 쪽이면 2열
+      return !own.some(b => b.x < 50 && b.x + b.w > 50) && own.every((b, i) => !i || side(b) >= side(own[i - 1]));
+    };
+    const before = two => (a, b) => { // a 가 b 보다 먼저 읽히면 음수
+      if (two && side(a) !== side(b)) return side(a) ? 1 : -1;
+      const sameLine = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0;
+      return sameLine ? a.x - b.x : a.y - b.y;
+    };
+    const byRead = p => {
+      const own = p.blanks || [], cmp = before(twoCol(p)), at = new Map();
+      const slot = b => {
+        if (!at.has(b)) {
+          const i = own.indexOf(b);
+          let k = -1;
+          if (i < 0) own.forEach((o, j) => { if (cmp(o, b) < 0) k = j; });
+          at.set(b, i >= 0 ? [i, 0] : [k, 1]);
+        }
+        return at.get(b);
+      };
+      return (a, b) => {
+        const sa = slot(a), sb = slot(b);
+        return (sa[0] - sb[0]) || (sa[1] - sb[1]) || (sa[1] ? cmp(a, b) : 0);
+      };
+    };
+    const activeBlanks = () => (page ? itemsOf(page).sort(byRead(page)) : []);
     const persist = () => {
       store.version = data.study.version;
       store.view = {collection: state.collection, chapter: 'all', pageId: page?.id, zoom: state.zoom, difficulty: state.difficulty};

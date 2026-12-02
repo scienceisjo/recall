@@ -1,4 +1,4 @@
-/* 빈칸 학습실 — 손글씨 단권화 노트 바탕: 모눈종이 · 나눔바른히피 · 형광펜 · 빨간 펜 채점.
+/* Recall Note — 손글씨 단권화 노트 바탕: 모눈종이 · 나눔바른히피 · 형광펜 · 빨간 펜 채점.
    색 약속은 단권화 노트(objects/note/20_note.css)와 같다. 단원마다 펜 색과 형광펜 색 하나씩. */
 @font-face{font-family:'NoteHand';src:url(fonts/notehand.woff2) format('woff2');font-display:swap}
 :root{ /* ui-ok: 손글씨 단권화 노트 모눈종이 색(20_note.css --pa), 세리프 없음 */

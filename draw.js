@@ -1,4 +1,4 @@
-/* 빈칸 학습실 — 「기억으로 그리기」 도구: 그림판 · 그림 기록 저장 · 작은 그림 · 비교 카드
+/* Recall Note — 「기억으로 그리기」 도구: 그림판 · 그림 기록 저장 · 작은 그림 · 비교 카드
  * 그린 획은 쪽 그림 기준 백분율 좌표로 저장한다. 화면 크기가 달라도 같은 자리에 다시 그릴 수 있다.
  *   획 = {c: 색, w: 굵기(쪽 너비의 %), e: 1이면 지우개, p: [x, y, x, y, …](쪽 %)}
  * 그림 기록은 이 기기의 IndexedDB(science-recall-draw)에만 남는다. 서버로 보내지 않는다.
@@ -209,7 +209,7 @@
     await panel(0, '내가 기억으로 그린 것', RED, true);
     await panel(1, '원본', INK, false);
     text(kstDate(), 60, H - 46, 30, '#7d8892');
-    text('빈칸 학습실 · @science_is_jo', W - 60, H - 46, 30, '#7d8892', 'right');
+    text('Recall Note · @science_is_jo', W - 60, H - 46, 30, '#7d8892', 'right');
     return cv;
   }
   async function saveCard(cv, name) {
