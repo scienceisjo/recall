@@ -10,32 +10,32 @@
     electric: {
       title: '전기와 자기', grade: '중2 과학 Ⅶ',
       key: 'science-is-jo:electric-recall:v1',
-      chapters: {1: '전기의 발생', 2: '전기의 이용', 3: '전류의 자기 작용', 0: '찐막 한 장 정리'},
-      order: [1, 2, 3, 0],
+      chapters: {1: '전기의 발생', 2: '전기의 이용', 3: '전류의 자기 작용', 0: '찐막 한 장 정리', 9: '더 챙겨 둘 개념'},
+      order: [1, 2, 3, 0, 9],
       collections: {notes: '손글씨 단권화', cards: '가로형 카드'},
       levels: {low: '핵심 용어부터', medium: '주요 관계와 공식까지', high: '조건과 설명까지 전체 점검'},
     },
     stars: {
       title: '별과 우주', grade: '중2 과학 Ⅷ · 2015 개정 중3 포함',
       key: 'science-is-jo:stars-recall:v1',
-      chapters: {1: '별까지의 거리', 2: '별의 밝기·등급·색', 3: '은하·우주·탐사', 0: '찐막 한 장 정리'},
-      order: [1, 2, 3, 0],
+      chapters: {1: '별까지의 거리', 2: '별의 밝기·등급·색', 3: '은하·우주·탐사', 0: '찐막 한 장 정리', 9: '더 챙겨 둘 개념'},
+      order: [1, 2, 3, 0, 9],
       collections: {notes: '손글씨 단권화', cards: '가로형 카드'},
       levels: {low: '핵심 단어부터', medium: '핵심 개념과 관계까지', high: '정의와 조건까지 꼼꼼하게'},
     },
     animal: {
       title: '동물과 에너지', grade: '중2 과학 Ⅵ',
       key: 'science-is-jo:animal-recall:v1',
-      chapters: {1: '영양소와 소화', 2: '순환', 3: '호흡', 4: '세포호흡과 배설'},
-      order: [1, 2, 3, 4],
+      chapters: {1: '영양소와 소화', 2: '순환', 3: '호흡', 4: '세포호흡과 배설', 9: '더 챙겨 둘 개념'},
+      order: [1, 2, 3, 4, 9],
       collections: {notes: '손글씨 단권화'},
       levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
     },
     solar: {
       title: '태양계', grade: '중1 과학 Ⅶ',
       key: 'science-is-jo:solar-recall:v1',
-      chapters: {1: '태양계의 구성', 2: '태양', 3: '지구의 운동', 4: '달의 운동', 0: '핵심 정리'},
-      order: [1, 2, 3, 4, 0],
+      chapters: {1: '태양계의 구성', 2: '태양', 3: '지구의 운동', 4: '달의 운동', 0: '핵심 정리', 9: '더 챙겨 둘 개념'},
+      order: [1, 2, 3, 4, 0, 9],
       collections: {notes: '손글씨 개념노트'},
       levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
     },
@@ -79,7 +79,7 @@
   function setUi(patch) { writeJSON(UI_KEY, {...ui(), ...patch}); }
 
   /* ---------- 날을 띄워 다시 보기(간격 반복) ----------
-   * 외웠음을 누르면 1 → 3 → 7 → 14 → 30일 뒤에 「오늘 다시 볼 것」으로 돌아온다. 다시 보기를 누르면 처음부터.
+   * 외웠음을 누르면 1 → 3 → 7 → 14 → 30일 뒤에 「복습할 내용」으로 돌아온다. 다시 보기를 누르면 처음부터.
    * 내가 만든 빈칸·그림은 만든 다음 날 처음 돌아온다. 날짜는 한국 시간으로 센다. */
   const GAPS = [1, 3, 7, 14, 30];
   const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -133,7 +133,7 @@
   }
 
   /* ---------- 집계 ---------- */
-  // total·known·review 는 정리본 빈칸만 센다. due(오늘 다시 볼 것)와 mine(내가 만든 것)은 내 빈칸까지 센다
+  // total·known·review 는 정리본 빈칸만 센다. due(복습할 내용)와 mine(내가 만든 것)은 내가 뚫은 빈칸까지 센다
   function blankStats(s, data, filter = () => true) {
     const store = blankStore(s);
     const {marks} = store;
@@ -209,7 +209,7 @@
           <div class="stat"><span>빈칸 외웠음</span><strong>${b.known} / ${b.total}</strong></div>${bar([[pct(b.known, b.total), 'ok'], [pct(b.review, b.total), 'review']])}
           ${q.total ? `<div class="stat"><span>시험 문제 맞힘</span><strong>${q.right} / ${q.total}</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : ''}
           ${q.wrong ? `<div class="stat"><span>다시 풀 문제</span><strong>${q.wrong}개</strong></div>` : ''}
-          ${b.due ? `<div class="stat due"><span>오늘 다시 볼 것</span><strong>${b.due}개</strong></div>` : ''}
+          ${b.due ? `<div class="stat due"><span>복습할 내용</span><strong>${b.due}개</strong></div>` : ''}
           ${b.mine ? `<div class="stat"><span>내가 만든 빈칸·그림</span><strong>${b.mine}개</strong></div>` : ''}`;
       } catch (_) { stats = '<p class="meta">자료를 불러오지 못했어요.</p>'; }
       return `<article class="card subject-card" data-s="${s}">
@@ -231,7 +231,7 @@
         <ol class="steps">
           <li class="card"><h3>빈칸 채우기</h3><p>손글씨 정리본의 빈칸을 머릿속으로 먼저 떠올린 뒤 눌러서 확인해요. 외웠으면 「외웠음」, 헷갈리면 「다시 보기」를 눌러요.</p></li>
           <li class="card"><h3>내가 만들기</h3><p>「빈칸 만들기」로 외울 곳을 직접 가리고, 「그림 지우기」로 그림을 지운 뒤 기억으로 다시 그려요. 다 그리면 원본과 겹쳐 보고 빨간 펜으로 고쳐요.</p></li>
-          <li class="card"><h3>날을 띄워 다시</h3><p>외웠음으로 표시한 것도 1, 3, 7, 14, 30일 뒤에 「오늘 다시 볼 것」으로 돌아와요. 내가 만든 빈칸은 다음 날 처음 나와요.</p></li>
+          <li class="card"><h3>날을 띄워 다시</h3><p>외웠음으로 표시한 것도 1, 3, 7, 14, 30일 뒤에 「복습할 내용」으로 돌아와요. 내가 만든 빈칸은 다음 날 처음 나와요.</p></li>
           <li class="card"><h3>시험 문제 풀기</h3><p>전기와 자기, 별과 우주는 시험 문제도 10문제씩 풀어요. 틀린 문제는 오답함에 모였다가 다시 맞히면 빠져요.</p></li>
         </ol>
       </section>
@@ -303,7 +303,7 @@
       const qs = quizStats(s, data, x => x.chapter === ch);
       const firstPage = data.pages.find(p => p.chapter === ch && p.collection === 'notes') || data.pages.find(p => p.chapter === ch);
       return `<div class="card chapter">
-        <h3><span class="num">${ch || '★'}</span>${esc(cfg.chapters[ch])}</h3>
+        <h3><span class="num">${ch === 9 ? '+' : ch || '★'}</span>${esc(cfg.chapters[ch])}</h3>
         <div class="btn-row">
           ${firstPage ? `<a class="btn small" href="#/${s}/blank?page=${firstPage.id}">빈칸</a>` : ''}
           ${qs.total ? `<a class="btn small" href="#/${s}/quiz?ch=${ch}">문제 ${qs.total}</a>` : ''}
@@ -339,11 +339,11 @@
         <a class="card action mine-action" href="#/${s}/blank?${b.mine ? 'mine=1' : 'make=w'}">
           <h3>내가 만들기</h3>
           <p>${b.mine ? `내가 만든 빈칸·그림 ${b.mine}개. 내가 가린 것만 모아 풀어요.` : '외울 곳을 직접 가려 빈칸을 만들고, 그림은 지운 뒤 기억으로 다시 그려요.'}</p>
-          <span class="go">${b.mine ? '내 빈칸 풀기 →' : '만들러 가기 →'}</span>
+          <span class="go">${b.mine ? '내가 뚫은 빈칸 풀기 →' : '만들러 가기 →'}</span>
         </a>
         <a class="card action ${reviewCount ? '' : 'is-empty'}" href="#/${s}/review">
-          <h3>${hasQuiz ? '틀린 것만 다시' : '오늘 다시 볼 것'}</h3>
-          <p>${reviewCount ? (hasQuiz ? `틀린 문제 ${q.wrong}개 · 오늘 다시 볼 빈칸 ${b.due}개` : `오늘 다시 볼 빈칸·그림 ${b.due}개`) : '오늘은 다시 볼 것이 없어요.'}</p>
+          <h3>${hasQuiz ? '틀린 것만 다시' : '복습할 내용'}</h3>
+          <p>${reviewCount ? (hasQuiz ? `틀린 문제 ${q.wrong}개 · 복습할 빈칸 ${b.due}개` : `복습할 빈칸·그림 ${b.due}개`) : '오늘은 복습할 내용이 없어요.'}</p>
           <span class="go">오답함 열기 →</span>
         </a>
       </section>
@@ -408,7 +408,7 @@
       difficulty: LEVEL_RANK[v.difficulty] !== undefined ? v.difficulty : 'medium',
       // 처음 배율: 세로 휴대폰만 150%(글자가 작다), 태블릿·노트북은 쪽 전체가 보이는 100%
       zoom: v.zoom || (innerWidth < 600 ? 150 : 100),
-      // 무엇을 풀까: all 전체 · due 오늘 다시 볼 것 · mine 내가 만든 것만
+      // 무엇을 풀까: all 전체 · due 복습할 내용 · mine 내가 만든 것만
       filter: params.get('review') === '1' ? 'due' : params.get('mine') === '1' ? 'mine' : 'all',
       pageId: params.get('page') || v.pageId,
     };
@@ -464,7 +464,7 @@
             ${Object.keys(LEVEL_RANK).map(k => `<button type="button" data-lv="${k}" aria-pressed="${state.difficulty === k}" title="${esc(cfg.levels[k])}">${LEVEL_LABEL[k]}</button>`).join('')}
           </div>
           <div class="seg" role="group" aria-label="무엇을 풀까">
-            ${[['all', '전체'], ['due', '오늘 다시 볼 것'], ['mine', '내 빈칸']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${state.filter === k}">${l}</button>`).join('')}
+            ${[['all', '전체'], ['due', '복습할 내용'], ['mine', '내가 뚫은 빈칸']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${state.filter === k}">${l}</button>`).join('')}
           </div>
           <span class="grow"></span>
           <div class="make-tools" role="group" aria-label="내가 만들기">
@@ -602,13 +602,13 @@
       const b = {id: `my-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, k: make,
         x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.w.toFixed(2), h: +r.h.toFixed(2), t: today()};
       (store.mine[page.id] || (store.mine[page.id] = [])).push(b);
-      // 만든 다음 날 처음 「오늘 다시 볼 것」에 나온다(만든 날 바로 풀면 너무 쉽다)
+      // 만든 다음 날 처음 「복습할 내용」에 나온다(만든 날 바로 풀면 너무 쉽다)
       store.due[key(b)] = {lv: 0, d: addDays(today(), 1)};
       pick = null; persist(); draw();
       const told = ui().madeTip || 0;
       if (told < 3) {
         setUi({madeTip: told + 1});
-        toast(make === 'f' ? '그림을 지웠어요. 「다 만들었어요」를 누른 뒤 지운 자리를 누르면 기억으로 그려요.' : '빈칸을 만들었어요. 내일 「오늘 다시 볼 것」에 나와요.');
+        toast(make === 'f' ? '그림을 지웠어요. 「다 만들었어요」를 누른 뒤 지운 자리를 누르면 기억으로 그려요.' : '빈칸을 만들었어요. 내일 「복습할 내용」에 나와요.');
       }
     }
     function removeMine(id) {
@@ -621,7 +621,7 @@
       if (pick === id) pick = null;
       if (selected === id) selected = null;
       persist(); draw();
-      toast(b.k === 'f' ? '지운 그림을 원래대로 돌렸어요.' : '내 빈칸을 없앴어요.');
+      toast(b.k === 'f' ? '지운 그림을 원래대로 돌렸어요.' : '내가 뚫은 빈칸을 없앴어요.');
     }
     function hint() {
       const el = document.getElementById('make-hint');
@@ -630,7 +630,7 @@
       const n = (store.mine[page.id] || []).filter(b => b.k === make).length;
       el.hidden = false;
       el.innerHTML = `<p>${make === 'w'
-        ? '<b>빈칸 만들기</b> 외울 곳 위를 네모로 쓱 그어요. 만든 빈칸은 바로 가려지고, 내일 「오늘 다시 볼 것」에 나와요.'
+        ? '<b>빈칸 만들기</b> 외울 곳 위를 네모로 쓱 그어요. 만든 빈칸은 바로 가려지고, 내일 「복습할 내용」에 나와요.'
         : '<b>그림 지우기</b> 지울 그림을 네모로 크게 감싸요. 다 만든 뒤 지운 자리를 누르면 기억으로 그려요.'}
         <span class="sub">이 쪽에 만든 ${make === 'w' ? '빈칸' : '그림'} ${n}개 · 만든 것을 누르면 없앨 수 있어요${coarse() ? ' · 두 손가락으로 밀면 화면이 움직여요' : ''}</span></p>
         <div class="btn-row">${pick ? '<button class="btn small" type="button" id="del-pick">고른 것 없애기</button>' : ''}<button class="btn small primary" type="button" id="make-done">다 만들었어요</button></div>`;
@@ -644,19 +644,19 @@
       if (!page) {
         sheet.innerHTML = '';
         const mineView = state.filter === 'mine';
-        document.getElementById('page-title').textContent = mineView ? '아직 만든 빈칸이 없어요' : '오늘 다시 볼 것이 없어요';
+        document.getElementById('page-title').textContent = mineView ? '아직 만든 빈칸이 없어요' : '오늘은 복습할 내용이 없어요';
         document.getElementById('page-sub').textContent = mineView ? '위의 「빈칸 만들기」나 「그림 지우기」를 눌러 만들어 보세요.' : '「다시 보기」를 누른 빈칸과 다시 볼 날이 된 빈칸이 여기 모여요.';
         document.getElementById('page-progress').textContent = '';
         document.getElementById('panel').innerHTML = mineView
           ? '<p class="empty">아직 만든 빈칸이 없어요.<br>「빈칸 만들기」로 외울 곳을 가려 보세요.</p>'
-          : '<p class="empty">오늘 다시 볼 것이 없어요.<br>「전체」를 누르면 모든 빈칸이 나와요.</p>';
+          : '<p class="empty">오늘은 복습할 내용이 없어요.<br>「전체」를 누르면 모든 빈칸이 나와요.</p>';
         hint();
         return;
       }
       history.replaceState(null, '', `#/${s}/blank?page=${page.id}${state.filter === 'due' ? '&review=1' : state.filter === 'mine' ? '&mine=1' : ''}`);
       persist();
       document.getElementById('page-title').textContent = page.title;
-      document.getElementById('page-sub').textContent = `${cfg.collections[page.collection] || ''} · ${cfg.chapters[page.chapter]} · ${state.filter === 'mine' ? '내 빈칸' : state.filter === 'due' ? '오늘 다시 볼 것' : `난이도 ${LEVEL_LABEL[state.difficulty]}`}`;
+      document.getElementById('page-sub').textContent = `${cfg.collections[page.collection] || ''} · ${cfg.chapters[page.chapter]} · ${state.filter === 'mine' ? '내가 뚫은 빈칸' : state.filter === 'due' ? '복습할 내용' : `난이도 ${LEVEL_LABEL[state.difficulty]}`}`;
       document.getElementById('page-progress').textContent = `${list.indexOf(page) + 1} / ${list.length}`;
       document.getElementById('prev-page').disabled = list.indexOf(page) <= 0;
       document.getElementById('next-page').disabled = list.indexOf(page) >= list.length - 1;
@@ -727,7 +727,7 @@
         btn.classList.toggle('is-shown', isShown);
         if (isMine(b)) btn.innerHTML = (isShown ? '' : `<span class="num">${n}</span>`) + pin;
         else btn.innerHTML = (isShown && b.revealImage ? `<img src="${esc(b.revealImage)}" alt="">` : `<span class="num">${n}</span>`) + pin;
-        btn.setAttribute('aria-label', `${isMine(b) ? '내 빈칸' : '빈칸'} ${n}${isShown && !isMine(b) ? `, 답 ${b.answer}` : ''}${markLabel}`);
+        btn.setAttribute('aria-label', `${isMine(b) ? '내가 뚫은 빈칸' : '빈칸'} ${n}${isShown && !isMine(b) ? `, 답 ${b.answer}` : ''}${markLabel}`);
       });
     }
 
@@ -757,7 +757,7 @@
       const k = key(b), d = store.due[k];
       if (store.marks[k] !== 'known' || !d) return '';
       const n = daysUntil(d.d);
-      return `<p class="note due-note">${n > 0 ? `${n}일 뒤에 다시 나와요.` : '오늘 다시 볼 차례예요.'}</p>`;
+      return `<p class="note due-note">${n > 0 ? `${n}일 뒤에 다시 나와요.` : '오늘 복습할 차례예요.'}</p>`;
     }
 
     /* ---- 지운 그림: 기억으로 그리기 판 ---- */
@@ -782,7 +782,7 @@
           if (page === p) { paintBlanks(); drawPanel(); }
           if (value === 'review' && pred === 'high') toast('자신 있었는데 다른 곳이 있었네요. 이렇게 고친 곳이 오래 남아요.');
           else if (value === 'known') toast(`${daysUntil(store.due[k].d)}일 뒤에 다시 그려 봐요.`);
-          else toast('오늘 다시 볼 것에 넣었어요. 조금 뒤에 한 번 더 그려 봐요.');
+          else toast('복습할 내용에 넣었어요. 조금 뒤에 한 번 더 그려 봐요.');
         },
       }));
     }
@@ -837,7 +837,7 @@
           ${nextBtn}
           ${mine ? '<button class="btn small ghost" type="button" id="del-mine">이 빈칸 없애기</button>' : ''}`;
       }
-      const label = b ? `${b.k === 'f' ? '지운 그림' : isMine(b) ? '내 빈칸' : '빈칸'} ${blanks.indexOf(b) + 1} / ${blanks.length}` : `이 쪽 빈칸 ${blanks.length}개`;
+      const label = b ? `${b.k === 'f' ? '지운 그림' : isMine(b) ? '내가 뚫은 빈칸' : '빈칸'} ${blanks.indexOf(b) + 1} / ${blanks.length}` : `이 쪽 빈칸 ${blanks.length}개`;
       panel.innerHTML = `
         <div class="kicker"><span>${label}</span><span>외웠음 ${known}/${blanks.length}</span></div>
         ${bar([[pct(known, blanks.length), 'ok']])}
@@ -1015,7 +1015,7 @@
     $view.innerHTML = `
       <a class="crumb" href="#/${s}">← ${esc(cfg.title)}</a>
       <h1>오답함</h1>
-      <p class="lead">${hasQuiz ? '틀린 문제는 다시 맞히면 빠져요. ' : ''}오늘 다시 볼 빈칸은 외웠음으로 바꾸면 빠지고, 정해진 날(1, 3, 7, 14, 30일 뒤)에 다시 돌아와요.</p>
+      <p class="lead">${hasQuiz ? '틀린 문제는 다시 맞히면 빠져요. ' : ''}복습할 빈칸은 외웠음으로 바꾸면 빠지고, 정해진 날(1, 3, 7, 14, 30일 뒤)에 다시 돌아와요.</p>
       <div class="review-grid section" style="margin-top:16px">
         ${hasQuiz ? `<div class="card review-card">
           <h2>틀린 문제</h2><div class="big">${wrongQs.length}</div>
@@ -1024,14 +1024,14 @@
           ${wrongQs.length ? `<ul class="wrong-list">${wrongQs.slice(0, 12).map(x => `<li><span>${esc(x.topic)}</span><span>${rec[x.id].n}번 풂</span></li>`).join('')}</ul>` : ''}
         </div>` : ''}
         <div class="card review-card">
-          <h2>오늘 다시 볼 것</h2><div class="big">${b.due}</div>
+          <h2>복습할 내용</h2><div class="big">${b.due}</div>
           <p>정리본 빈칸 ${b.total}개 중 외웠음 ${b.known}개</p>
-          ${b.due ? `<a class="btn primary" href="#/${s}/blank?review=1">오늘 다시 볼 것만 보기 →</a>` : `<a class="btn" href="#/${s}/blank">빈칸 채우러 가기</a>`}
+          ${b.due ? `<a class="btn primary" href="#/${s}/blank?review=1">복습할 내용만 보기 →</a>` : `<a class="btn" href="#/${s}/blank">빈칸 채우러 가기</a>`}
         </div>
         <div class="card review-card">
           <h2>내가 만든 빈칸·그림</h2><div class="big">${b.mine}</div>
           <p>${b.mine ? '내가 가린 곳과 지운 그림만 모아서 풀어요.' : '정리본에서 외울 곳을 직접 가려 보세요.'}</p>
-          ${b.mine ? `<a class="btn primary" href="#/${s}/blank?mine=1">내 빈칸만 풀기 →</a>` : `<a class="btn" href="#/${s}/blank?make=w">빈칸 만들러 가기</a>`}
+          ${b.mine ? `<a class="btn primary" href="#/${s}/blank?mine=1">내가 뚫은 빈칸만 풀기 →</a>` : `<a class="btn" href="#/${s}/blank?make=w">빈칸 만들러 가기</a>`}
         </div>
         ${hasQuiz ? `<div class="card review-card">
           <h2>아직 안 푼 문제</h2><div class="big">${q.total - q.tried}</div>
