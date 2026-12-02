@@ -1,7 +1,8 @@
 /* 한 번 열어 본 화면과 자료는 인터넷이 끊겨도 다시 열린다. 자료를 바꾸면 VERSION 을 올린다. */
-const VERSION = 'science-recall-2026-11-23b';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'favicon.svg', 'manifest.webmanifest',
-  'data/electric/study.json', 'data/electric/quiz.json', 'data/stars/study.json', 'data/stars/quiz.json'];
+const VERSION = 'science-recall-2026-12-02a';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'favicon.svg', 'manifest.webmanifest', 'fonts/notehand.woff2',
+  'data/electric/study.json', 'data/electric/quiz.json', 'data/stars/study.json', 'data/stars/quiz.json',
+  'data/animal/study.json', 'data/animal/quiz.json', 'data/solar/study.json', 'data/solar/quiz.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

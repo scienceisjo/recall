@@ -1,7 +1,8 @@
-/* 빈칸 학습실 통합판 — 전기와 자기 · 별과 우주
+/* 빈칸 학습실 통합판 — 전기와 자기 · 별과 우주 · 동물과 에너지 · 태양계
  * 서버 없음. 학습 기록은 이 브라우저 localStorage 에만 저장한다.
  * 빈칸 기록 키는 예전 단독판(electric-recall · stars-recall)과 같게 두어,
  * 같은 주소(scienceisjo.github.io)에서 쓰던 기록이 그대로 이어지게 한다.
+ * order: 단원 화면에 보일 중단원 순서(0 = 한 장 정리) · collections: 그 단원에 있는 정리본 종류
  */
 'use strict';
 (() => {
@@ -10,18 +11,37 @@
       title: '전기와 자기', grade: '중2 과학 Ⅶ',
       key: 'science-is-jo:electric-recall:v1',
       chapters: {1: '전기의 발생', 2: '전기의 이용', 3: '전류의 자기 작용', 0: '찐막 한 장 정리'},
+      order: [1, 2, 3, 0],
+      collections: {notes: '손글씨 단권화', cards: '가로형 카드'},
       levels: {low: '핵심 용어부터', medium: '주요 관계와 공식까지', high: '조건과 설명까지 전체 점검'},
     },
     stars: {
       title: '별과 우주', grade: '중2 과학 Ⅷ · 2015 개정 중3 포함',
       key: 'science-is-jo:stars-recall:v1',
       chapters: {1: '별까지의 거리', 2: '별의 밝기·등급·색', 3: '은하·우주·탐사', 0: '찐막 한 장 정리'},
+      order: [1, 2, 3, 0],
+      collections: {notes: '손글씨 단권화', cards: '가로형 카드'},
       levels: {low: '핵심 단어부터', medium: '핵심 개념과 관계까지', high: '정의와 조건까지 꼼꼼하게'},
+    },
+    animal: {
+      title: '동물과 에너지', grade: '중2 과학 Ⅵ',
+      key: 'science-is-jo:animal-recall:v1',
+      chapters: {1: '영양소와 소화', 2: '순환', 3: '호흡', 4: '세포호흡과 배설'},
+      order: [1, 2, 3, 4],
+      collections: {notes: '손글씨 단권화'},
+      levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
+    },
+    solar: {
+      title: '태양계', grade: '중1 과학 Ⅶ',
+      key: 'science-is-jo:solar-recall:v1',
+      chapters: {1: '태양계의 구성', 2: '태양', 3: '지구의 운동', 4: '달의 운동', 0: '핵심 정리'},
+      order: [1, 2, 3, 4, 0],
+      collections: {notes: '손글씨 개념노트'},
+      levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
     },
   };
   const QUIZ_KEY = 'science-is-jo:recall-quiz:v1';
   const UI_KEY = 'science-is-jo:recall-ui:v1';
-  const COLLECTIONS = {notes: '손글씨 단권화', cards: '가로형 카드'};
   const LEVEL_RANK = {low: 0, medium: 1, high: 2};
   const LEVEL_LABEL = {low: '하', medium: '중', high: '상'};
   const SESSION_SIZE = 10;
@@ -61,7 +81,8 @@
     if (cache[s]) return cache[s];
     const [study, quiz] = await Promise.all([
       fetch(`data/${s}/study.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      fetch(`data/${s}/quiz.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      // 문항이 아직 없는 단원도 있다
+      fetch(`data/${s}/quiz.json`).then(r => r.ok ? r.json() : {items: []}).catch(() => ({items: []})),
     ]);
     const pages = study.pages;
     const validBlank = new Set();
@@ -156,7 +177,7 @@
 
   /* ---------- 처음 화면 ---------- */
   async function renderHome() {
-    document.title = '빈칸 학습실 | 전기와 자기 · 별과 우주';
+    document.title = '빈칸 학습실 | 과학이조선생';
     const cards = await Promise.all(Object.entries(SUBJECTS).map(async ([s, cfg]) => {
       let stats = '';
       try {
@@ -164,20 +185,21 @@
         const b = blankStats(s, data), q = quizStats(s, data);
         stats = `
           <div class="stat"><span>빈칸 외웠음</span><strong>${b.known} / ${b.total}</strong></div>${bar([[pct(b.known, b.total), 'ok'], [pct(b.review, b.total), 'review']])}
-          <div class="stat"><span>시험 문제 맞힘</span><strong>${q.right} / ${q.total}</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}
+          ${q.total ? `<div class="stat"><span>시험 문제 맞힘</span><strong>${q.right} / ${q.total}</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : '<div class="stat"><span>시험 문제는 아직 없어요</span></div>'}
           ${q.wrong ? `<div class="stat"><span>다시 풀 문제</span><strong>${q.wrong}개</strong></div>` : ''}`;
       } catch (_) { stats = '<p class="meta">자료를 불러오지 못했어요.</p>'; }
       return `<article class="card subject-card" data-s="${s}">
         <span class="meta">${esc(cfg.grade)}</span>
-        <h2>${esc(cfg.title)}</h2>
-        ${stats}
+        <h2><span>${esc(cfg.title)}</span></h2>
+        <span class="note-kind">${Object.values(cfg.collections).map(esc).join(' · ')}</span>
+        <div class="stats">${stats}</div>
         <a class="btn primary" href="#/${s}">${esc(cfg.title)} 공부하기</a>
       </article>`;
     }));
     $view.innerHTML = `
       <section class="hero">
-        <h1>전기와 자기, 별과 우주<br><span>빈칸 학습실</span></h1>
-        <p class="lead">승재쌤 손글씨 단권화와 수업 문항으로 만든 복습 앱이에요. 로그인 없이 바로 쓰고, 기록은 지금 쓰는 기기에 남아요.</p>
+        <h1><span>빈칸 학습실</span></h1>
+        <p class="lead">승재쌤 손글씨 노트의 빈칸을 채우고, 수업 문항으로 확인해요. 로그인 없이 바로 쓰고, 기록은 지금 쓰는 기기에 남아요.</p>
       </section>
       <section class="subjects" aria-label="단원 고르기">${cards.join('')}</section>
       <section class="section" aria-labelledby="how-title">
@@ -237,8 +259,9 @@
     const store = blankStore(s);
     const lastPage = store.view && data.pages.find(p => p.id === store.view.pageId);
     const reviewCount = q.wrong + b.review;
-    const chapterIds = [1, 2, 3, 0];
-    const rows = chapterIds.map(ch => {
+    const hasQuiz = q.total > 0;
+    const firstNotes = Object.values(cfg.collections)[0];
+    const rows = cfg.order.filter(ch => data.pages.some(p => p.chapter === ch)).map(ch => {
       const bs = blankStats(s, data, p => p.chapter === ch);
       const qs = quizStats(s, data, x => x.chapter === ch);
       const firstPage = data.pages.find(p => p.chapter === ch && p.collection === 'notes') || data.pages.find(p => p.chapter === ch);
@@ -250,35 +273,35 @@
         </div>
         <div class="bars">
           <div><div class="stat"><span>빈칸 외웠음</span><strong>${bs.known}/${bs.total}</strong></div>${bar([[pct(bs.known, bs.total), 'ok'], [pct(bs.review, bs.total), 'review']])}</div>
-          ${qs.total ? `<div><div class="stat"><span>문제 맞힘</span><strong>${qs.right}/${qs.total}</strong></div>${bar([[pct(qs.right, qs.total), 'ok'], [pct(qs.wrong, qs.total), 'bad']])}</div>` : '<div class="stat"><span>찐막 정리는 빈칸만 있어요</span></div>'}
+          ${qs.total ? `<div><div class="stat"><span>문제 맞힘</span><strong>${qs.right}/${qs.total}</strong></div>${bar([[pct(qs.right, qs.total), 'ok'], [pct(qs.wrong, qs.total), 'bad']])}</div>` : hasQuiz ? '<div class="stat"><span>여기는 빈칸만 있어요</span></div>' : ''}
         </div>
       </div>`;
     }).join('');
-    const dl = DOWNLOADS[s].map(([file, label, size]) => `<a class="card" href="downloads/${s}/${file}" download><strong>${esc(label)}</strong><span>${size}</span></a>`).join('');
+    const dl = (DOWNLOADS[s] || []).map(([file, label, size]) => `<a class="card" href="downloads/${s}/${file}" download><strong>${esc(label)}</strong><span>${size}</span></a>`).join('');
     $view.innerHTML = `
       <a class="crumb" href="#/">← 처음으로</a>
       <div class="subject-head">
         <div><div class="eyebrow">${esc(cfg.grade)}</div><h1>${esc(cfg.title)}</h1>
-          <p class="lead">빈칸 ${b.total}개 · 시험 문제 ${q.total}개</p></div>
+          <p class="lead">빈칸 ${b.total}개${hasQuiz ? ` · 시험 문제 ${q.total}개` : ''}</p></div>
         <div class="card overall">
           <div class="stat"><span>빈칸 외웠음</span><strong>${pct(b.known, b.total)}%</strong></div>${bar([[pct(b.known, b.total), 'ok'], [pct(b.review, b.total), 'review']])}
-          <div class="stat"><span>문제 맞힘</span><strong>${pct(q.right, q.total)}%</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}
+          ${hasQuiz ? `<div class="stat"><span>문제 맞힘</span><strong>${pct(q.right, q.total)}%</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : ''}
         </div>
       </div>
       <section class="actions" aria-label="공부 방법 고르기">
         <a class="card action" href="#/${s}/blank${lastPage ? `?page=${lastPage.id}` : ''}">
           <h3>빈칸 채우기</h3>
-          <p>${lastPage ? `이어서: ${esc(lastPage.title)}` : '손글씨 단권화 1쪽부터 시작해요.'}</p>
+          <p>${lastPage ? `이어서: ${esc(lastPage.title)}` : `${esc(firstNotes)} 1쪽부터 시작해요.`}</p>
           <span class="go">${lastPage ? '이어서 하기 →' : '시작하기 →'}</span>
         </a>
-        <a class="card action" href="#/${s}/quiz?ch=all">
+        ${hasQuiz ? `<a class="card action" href="#/${s}/quiz?ch=all">
           <h3>시험 문제 풀기</h3>
           <p>${q.tried ? `${q.total}문제 중 ${q.tried}문제 풀었어요. 안 푼 문제부터 10개씩.` : '안 푼 문제부터 10문제씩 풀어요.'}</p>
           <span class="go">10문제 풀기 →</span>
-        </a>
+        </a>` : ''}
         <a class="card action ${reviewCount ? '' : 'is-empty'}" href="#/${s}/review">
-          <h3>틀린 것만 다시</h3>
-          <p>${reviewCount ? `틀린 문제 ${q.wrong}개 · 다시 볼 빈칸 ${b.review}개` : '아직 오답함이 비어 있어요.'}</p>
+          <h3>${hasQuiz ? '틀린 것만 다시' : '다시 볼 빈칸'}</h3>
+          <p>${reviewCount ? (hasQuiz ? `틀린 문제 ${q.wrong}개 · 다시 볼 빈칸 ${b.review}개` : `다시 볼 빈칸 ${b.review}개`) : '아직 오답함이 비어 있어요.'}</p>
           <span class="go">오답함 열기 →</span>
         </a>
       </section>
@@ -310,6 +333,18 @@
       ['cards-answer.pdf', '가로형 카드 정답', 'PDF'],
       ['final-blank-medium.pdf', '찐막 한 장 빈칸(중)', 'PDF'],
     ],
+    animal: [
+      ['notes-blank-low.pdf', '손글씨 단권화 빈칸(하)', 'PDF'],
+      ['notes-blank-medium.pdf', '손글씨 단권화 빈칸(중)', 'PDF'],
+      ['notes-blank-high.pdf', '손글씨 단권화 빈칸(상)', 'PDF'],
+      ['notes-answer.pdf', '손글씨 단권화 정답', 'PDF'],
+    ],
+    solar: [
+      ['notes-blank-low.pdf', '손글씨 개념노트 빈칸(하)', 'PDF'],
+      ['notes-blank-medium.pdf', '손글씨 개념노트 빈칸(중)', 'PDF'],
+      ['notes-blank-high.pdf', '손글씨 개념노트 빈칸(상)', 'PDF'],
+      ['notes-answer.pdf', '손글씨 개념노트 정답', 'PDF'],
+    ],
   };
 
   /* ---------- 빈칸 화면 ---------- */
@@ -326,6 +361,9 @@
     };
     const shown = new Set();
     let selected = null;
+    // 이 단원에 실제로 있는 정리본 종류만
+    const cols = Object.entries(cfg.collections).filter(([k]) => data.pages.some(p => p.collection === k));
+    if (!cols.some(([k]) => k === state.collection)) state.collection = cols[0]?.[0] || 'notes';
     let page = data.pages.find(p => p.id === state.pageId);
     if (page) state.collection = page.collection;
 
@@ -349,9 +387,9 @@
       $view.innerHTML = `
         <a class="crumb" href="#/${s}">← ${esc(cfg.title)}</a>
         <div class="card toolbar" role="group" aria-label="빈칸 자료 고르기">
-          <div class="seg" role="group" aria-label="정리본 종류">
-            ${Object.entries(COLLECTIONS).map(([k, l]) => `<button type="button" data-col="${k}" aria-pressed="${state.collection === k}">${l}</button>`).join('')}
-          </div>
+          ${cols.length > 1 ? `<div class="seg" role="group" aria-label="정리본 종류">
+            ${cols.map(([k, l]) => `<button type="button" data-col="${k}" aria-pressed="${state.collection === k}">${esc(l)}</button>`).join('')}
+          </div>` : ''}
           <div class="seg" role="group" aria-label="빈칸 난이도">
             ${Object.keys(LEVEL_RANK).map(k => `<button type="button" data-lv="${k}" aria-pressed="${state.difficulty === k}" title="${esc(cfg.levels[k])}">${LEVEL_LABEL[k]}</button>`).join('')}
           </div>
@@ -419,7 +457,7 @@
       history.replaceState(null, '', `#/${s}/blank?page=${page.id}${state.reviewOnly ? '&review=1' : ''}`);
       persist();
       document.getElementById('page-title').textContent = page.title;
-      document.getElementById('page-sub').textContent = `${COLLECTIONS[page.collection]} · ${cfg.chapters[page.chapter]} · 난이도 ${LEVEL_LABEL[state.difficulty]}`;
+      document.getElementById('page-sub').textContent = `${cfg.collections[page.collection] || ''} · ${cfg.chapters[page.chapter]} · 난이도 ${LEVEL_LABEL[state.difficulty]}`;
       document.getElementById('page-progress').textContent = `${list.indexOf(page) + 1} / ${list.length}`;
       document.getElementById('prev-page').disabled = list.indexOf(page) <= 0;
       document.getElementById('next-page').disabled = list.indexOf(page) >= list.length - 1;
@@ -505,7 +543,7 @@
         const m = store.marks[key(b)];
         const ctx = (b.contexts && b.contexts[state.difficulty]) || b.context || '';
         body = `
-          <div class="answer ${isShown ? '' : 'is-hidden'}">${isShown ? esc(b.answer) : '무엇이 들어갈까요?'}</div>
+          <div class="answer ${isShown ? '' : 'is-hidden'}">${isShown ? `<mark>${esc(b.answer)}</mark>` : '무엇이 들어갈까요?'}</div>
           ${!isShown && b.hint ? `<div class="hint">힌트: ${esc(b.hint)}</div>` : ''}
           ${isShown && ctx ? `<div class="context">${esc(ctx.replace('[ 빈칸 ]', `[ ${b.answer} ]`))}</div>` : ''}
           ${isShown ? `<div class="mark-row">
@@ -567,12 +605,15 @@
 
     if (!items.length) {
       $view.innerHTML = `<div class="quiz-wrap"><a class="crumb" href="#/${s}">← ${esc(cfg.title)}</a>
-        <div class="card empty"><h2>${mode === 'wrong' ? '다시 풀 문제가 없어요' : '문제가 없어요'}</h2><p>${mode === 'wrong' ? '틀린 문제를 모두 다시 맞혔어요.' : ''}</p><a class="btn primary" href="#/${s}/quiz?ch=all">새 문제 풀기</a></div></div>`;
+        <div class="card empty">${!data.quiz.length
+          ? `<h2>이 단원은 아직 시험 문제가 없어요</h2><p>빈칸 채우기로 먼저 공부해요.</p><a class="btn primary" href="#/${s}/blank">빈칸 채우기</a>`
+          : `<h2>${mode === 'wrong' ? '다시 풀 문제가 없어요' : '문제가 없어요'}</h2><p>${mode === 'wrong' ? '틀린 문제를 모두 다시 맞혔어요.' : ''}</p><a class="btn primary" href="#/${s}/quiz?ch=all">새 문제 풀기</a>`}</div></div>`;
       return;
     }
 
+    const quizChapters = cfg.order.filter(c => data.quiz.some(x => x.chapter === c));
     const chapterFilter = mode === 'wrong' ? '' : `<div class="filter-row"><label for="ch-sel" class="sr-only">범위</label>
-      <select id="ch-sel">${[['all', '전체 범위'], ...[1, 2, 3].map(c => [String(c), `${c}. ${cfg.chapters[c]}`])].map(([v, l]) => `<option value="${v}" ${String(ch) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+      <select id="ch-sel">${[['all', '전체 범위'], ...quizChapters.map(c => [String(c), `${c || '★'}. ${cfg.chapters[c]}`])].map(([v, l]) => `<option value="${v}" ${String(ch) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
 
     function drawQ() {
       const q = items[i];
@@ -676,28 +717,29 @@
     const wrongQs = data.quiz.filter(q => rec[q.id] && !rec[q.id].last);
     const b = blankStats(s, data);
     const q = quizStats(s, data);
-    const byCh = [1, 2, 3].map(ch => [ch, wrongQs.filter(x => x.chapter === ch).length]).filter(([, n]) => n);
+    const byCh = cfg.order.map(ch => [ch, wrongQs.filter(x => x.chapter === ch).length]).filter(([, n]) => n);
+    const hasQuiz = data.quiz.length > 0;
     $view.innerHTML = `
       <a class="crumb" href="#/${s}">← ${esc(cfg.title)}</a>
       <h1>오답함</h1>
-      <p class="lead">틀린 문제는 다시 맞히면 빠지고, 다시 볼 빈칸은 외웠음으로 바꾸면 빠져요.</p>
+      <p class="lead">${hasQuiz ? '틀린 문제는 다시 맞히면 빠지고, 다시 볼 빈칸은 외웠음으로 바꾸면 빠져요.' : '다시 볼 빈칸은 외웠음으로 바꾸면 빠져요.'}</p>
       <div class="review-grid section" style="margin-top:16px">
-        <div class="card review-card">
+        ${hasQuiz ? `<div class="card review-card">
           <h2>틀린 문제</h2><div class="big">${wrongQs.length}</div>
           <p>${byCh.length ? byCh.map(([ch, n]) => `${cfg.chapters[ch]} ${n}`).join(' · ') : '아직 틀린 문제가 없어요.'}</p>
           ${wrongQs.length ? `<a class="btn primary" href="#/${s}/quiz?mode=wrong">다시 풀기 →</a>` : `<a class="btn" href="#/${s}/quiz?ch=all">문제 풀러 가기</a>`}
           ${wrongQs.length ? `<ul class="wrong-list">${wrongQs.slice(0, 12).map(x => `<li><span>${esc(x.topic)}</span><span>${rec[x.id].n}번 풂</span></li>`).join('')}</ul>` : ''}
-        </div>
+        </div>` : ''}
         <div class="card review-card">
           <h2>다시 볼 빈칸</h2><div class="big">${b.review}</div>
           <p>빈칸 ${b.total}개 중 외웠음 ${b.known}개</p>
           ${b.review ? `<a class="btn primary" href="#/${s}/blank?review=1">다시 볼 빈칸만 보기 →</a>` : `<a class="btn" href="#/${s}/blank">빈칸 채우러 가기</a>`}
         </div>
-        <div class="card review-card">
+        ${hasQuiz ? `<div class="card review-card">
           <h2>아직 안 푼 문제</h2><div class="big">${q.total - q.tried}</div>
           <p>시험 문제 ${q.total}개 중 ${q.tried}개를 풀었어요.</p>
           <a class="btn" href="#/${s}/quiz?ch=all">안 푼 문제 풀기 →</a>
-        </div>
+        </div>` : ''}
       </div>`;
   }
 

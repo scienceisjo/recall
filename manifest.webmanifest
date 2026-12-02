@@ -1,10 +1,10 @@
 {
-  "name": "빈칸 학습실 · 전기와 자기 · 별과 우주",
+  "name": "빈칸 학습실 · 과학이조선생",
   "short_name": "빈칸 학습실",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#fbfaf5",
-  "theme_color": "#fbfaf5",
+  "background_color": "#fcfbf7",
+  "theme_color": "#fcfbf7",
   "lang": "ko",
   "icons": [{"src": "favicon.svg", "sizes": "any", "type": "image/svg+xml"}]
 }
