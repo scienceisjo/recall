@@ -1,9 +1,9 @@
 /* 한 번 열어 본 화면과 자료는 인터넷이 끊겨도 다시 열린다. 자료를 바꾸면 VERSION 을 올린다. */
-const VERSION = 'science-recall-2026-12-03d';
+const VERSION = 'science-recall-2026-12-03e';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'draw.js', 'favicon.svg', 'manifest.webmanifest', 'fonts/notehand.woff2',
   'data/electric/study.json', 'data/electric/quiz.json', 'data/stars/study.json', 'data/stars/quiz.json',
   'data/animal/study.json', 'data/animal/quiz.json', 'data/force/study.json', 'data/force/quiz.json',
-  'data/solar/study.json', 'data/solar/quiz.json'];
+  'data/gas/study.json', 'data/gas/quiz.json', 'data/solar/study.json', 'data/solar/quiz.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -1,4 +1,4 @@
-/* Recall Note 통합판 — 전기와 자기 · 별과 우주 · 동물과 에너지 · 힘의 작용 · 태양계
+/* Recall Note 통합판 — 전기와 자기 · 별과 우주 · 동물과 에너지 · 힘의 작용 · 기체의 성질 · 태양계
  * 서버 없음. 학습 기록은 이 브라우저 localStorage 에만 저장한다.
  * 빈칸 기록 키는 예전 단독판(electric-recall · stars-recall)과 같게 두어,
  * 같은 주소(scienceisjo.github.io)에서 쓰던 기록이 그대로 이어지게 한다.
@@ -37,6 +37,14 @@
       chapters: {1: '힘의 표현과 평형', 2: '중력과 탄성력', 3: '마찰력과 부력', 4: '알짜힘과 운동 상태', 5: '일상생활 속 힘', 0: '찐막 한 장 정리'},
       order: [1, 2, 3, 4, 5, 0],
       collections: {notes: '손글씨 단권화'},
+      levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
+    },
+    gas: {
+      title: '기체의 성질', grade: '중1 과학 Ⅵ',
+      key: 'science-is-jo:gas-recall:v1',
+      chapters: {1: '압력', 2: '기체의 압력', 3: '압력과 부피', 4: '온도와 부피', 5: '생활 속 기체의 부피 변화', 0: '한눈에 정리'},
+      order: [1, 2, 3, 4, 5, 0],
+      collections: {notes: '손글씨 개념노트'},
       levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
     },
     solar: {
@@ -384,6 +392,12 @@
       ['notes-blank-medium.pdf', '손글씨 단권화 빈칸(중)', 'PDF'],
       ['notes-blank-high.pdf', '손글씨 단권화 빈칸(상)', 'PDF'],
       ['notes-answer.pdf', '손글씨 단권화 정답', 'PDF'],
+    ],
+    gas: [
+      ['notes-blank-low.pdf', '손글씨 개념노트 빈칸(하)', 'PDF'],
+      ['notes-blank-medium.pdf', '손글씨 개념노트 빈칸(중)', 'PDF'],
+      ['notes-blank-high.pdf', '손글씨 개념노트 빈칸(상)', 'PDF'],
+      ['notes-answer.pdf', '손글씨 개념노트 정답', 'PDF'],
     ],
     solar: [
       ['notes-blank-low.pdf', '손글씨 개념노트 빈칸(하)', 'PDF'],
