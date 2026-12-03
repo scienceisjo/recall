@@ -44,7 +44,7 @@
       key: 'science-is-jo:gas-recall:v1',
       chapters: {1: '압력', 2: '기체의 압력', 3: '압력과 부피', 4: '온도와 부피', 5: '생활 속 기체의 부피 변화', 0: '한눈에 정리'},
       order: [1, 2, 3, 4, 5, 0],
-      collections: {notes: '손글씨 개념노트'},
+      collections: {notes: '손글씨 단권화', cards: '가로형 카드'},
       levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
     },
     solar: {
@@ -394,10 +394,14 @@
       ['notes-answer.pdf', '손글씨 단권화 정답', 'PDF'],
     ],
     gas: [
-      ['notes-blank-low.pdf', '손글씨 개념노트 빈칸(하)', 'PDF'],
-      ['notes-blank-medium.pdf', '손글씨 개념노트 빈칸(중)', 'PDF'],
-      ['notes-blank-high.pdf', '손글씨 개념노트 빈칸(상)', 'PDF'],
-      ['notes-answer.pdf', '손글씨 개념노트 정답', 'PDF'],
+      ['notes-blank-low.pdf', '손글씨 단권화 빈칸(하)', 'PDF'],
+      ['notes-blank-medium.pdf', '손글씨 단권화 빈칸(중)', 'PDF'],
+      ['notes-blank-high.pdf', '손글씨 단권화 빈칸(상)', 'PDF'],
+      ['notes-answer.pdf', '손글씨 단권화 정답', 'PDF'],
+      ['cards-blank-low.pdf', '가로형 카드 빈칸(하)', 'PDF'],
+      ['cards-blank-medium.pdf', '가로형 카드 빈칸(중)', 'PDF'],
+      ['cards-blank-high.pdf', '가로형 카드 빈칸(상)', 'PDF'],
+      ['cards-answer.pdf', '가로형 카드 정답', 'PDF'],
     ],
     solar: [
       ['notes-blank-low.pdf', '손글씨 개념노트 빈칸(하)', 'PDF'],
