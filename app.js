@@ -28,7 +28,8 @@
       key: 'science-is-jo:animal-recall:v1',
       chapters: {1: '영양소와 소화', 2: '순환', 3: '호흡', 4: '세포호흡과 배설', 9: '더 챙겨 둘 개념'},
       order: [1, 2, 3, 4, 9],
-      collections: {notes: '손글씨 단권화'},
+      // 2026-12-07 2열 단권화(two-01~07)를 앞에 더함. 옛 1열 쪽(notes-01~05 · extra-01~03)은 id 그대로 「one」 묶음으로
+      collections: {notes: '2열 손글씨 단권화', one: '1열 손글씨 단권화'},
       levels: {low: '핵심 용어부터', medium: '주요 개념과 관계까지', high: '조건과 설명까지 전체 점검'},
     },
     force: {
@@ -382,10 +383,14 @@
       ['final-blank-medium.pdf', '찐막 한 장 빈칸(중)', 'PDF'],
     ],
     animal: [
-      ['notes-blank-low.pdf', '손글씨 단권화 빈칸(하)', 'PDF'],
-      ['notes-blank-medium.pdf', '손글씨 단권화 빈칸(중)', 'PDF'],
-      ['notes-blank-high.pdf', '손글씨 단권화 빈칸(상)', 'PDF'],
-      ['notes-answer.pdf', '손글씨 단권화 정답', 'PDF'],
+      ['notes2-blank-low.pdf', '2열 손글씨 단권화 빈칸(하)', 'PDF'],
+      ['notes2-blank-medium.pdf', '2열 손글씨 단권화 빈칸(중)', 'PDF'],
+      ['notes2-blank-high.pdf', '2열 손글씨 단권화 빈칸(상)', 'PDF'],
+      ['notes2-answer.pdf', '2열 손글씨 단권화 정답', 'PDF'],
+      ['notes-blank-low.pdf', '1열 손글씨 단권화 빈칸(하)', 'PDF'],
+      ['notes-blank-medium.pdf', '1열 손글씨 단권화 빈칸(중)', 'PDF'],
+      ['notes-blank-high.pdf', '1열 손글씨 단권화 빈칸(상)', 'PDF'],
+      ['notes-answer.pdf', '1열 손글씨 단권화 정답', 'PDF'],
     ],
     force: [
       ['notes-blank-low.pdf', '손글씨 단권화 빈칸(하)', 'PDF'],
@@ -426,7 +431,7 @@
     const v = store.view || {};
     const D = window.RecallDraw;
     const state = {
-      collection: v.collection === 'cards' ? 'cards' : 'notes',
+      collection: v.collection in cfg.collections ? v.collection : 'notes',
       difficulty: LEVEL_RANK[v.difficulty] !== undefined ? v.difficulty : 'medium',
       // 처음 배율: 세로 휴대폰만 150%(글자가 작다), 태블릿·노트북은 쪽 전체가 보이는 100%
       zoom: v.zoom || (innerWidth < 600 ? 150 : 100),
