@@ -1099,6 +1099,45 @@
       </div>`;
   }
 
+  /* ---------- PDF 받기 전 안내 ---------- 2026-12-07
+   * 「종이로도 확인하기」의 PDF · ZIP 을 누를 때마다 먼저 뜬다.
+   * 이 노트가 전부가 아님 · 교과서와 학습지 같이 · 빠진 건 직접 써 넣기. 「알겠어요, 받을게요」가 진짜 링크. */
+  function gateClose() { const g = document.getElementById('dl-gate'); if (g) g.hidden = true; }
+  function gateOpen(a) {
+    let g = document.getElementById('dl-gate');
+    if (!g) {
+      g = document.createElement('div');
+      g.id = 'dl-gate'; g.className = 'gate'; g.hidden = true;
+      g.innerHTML = `<div class="gate-card card" role="dialog" aria-modal="true" aria-labelledby="gate-t">
+        <p class="gate-d" id="gate-d"></p>
+        <h2 id="gate-t"><span class="hl">이 노트가 전부는 아니에요</span></h2>
+        <ol class="gate-l">
+          <li><span>교과서 단원을 한 권으로 줄인 노트라서 빠진 내용도 있어요.</span></li>
+          <li><span>이것만 보고 공부하면 안 돼요. 교과서와 수업 학습지를 같이 보세요.</span></li>
+          <li><span>빠진 내용이나 헷갈린 것은 노트 여백에 직접 써 넣으세요.</span></li>
+        </ol>
+        <div class="gate-f"><button type="button" class="btn ghost" id="gate-x">닫기</button><a class="btn primary" id="gate-go">알겠어요, 받을게요</a></div>
+      </div>`;
+      document.body.appendChild(g);
+      g.addEventListener('click', e => { if (e.target === g || e.target.id === 'gate-x') gateClose(); });
+      g.querySelector('#gate-go').addEventListener('click', () => setTimeout(gateClose, 0));
+      document.addEventListener('keydown', e => {
+        if (g.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); gateClose(); }
+        e.stopImmediatePropagation();
+      }, true);
+    }
+    const go = g.querySelector('#gate-go');
+    go.href = a.getAttribute('href'); go.setAttribute('download', '');
+    g.querySelector('#gate-d').textContent = (a.querySelector('strong')?.textContent || 'PDF') + ' 받기 전에';
+    g.hidden = false; go.focus();
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest ? e.target.closest('.downloads a[href]') : null;
+    if (!a) return;
+    e.preventDefault(); gateOpen(a);
+  });
+
   /* ---------- 시작 ---------- */
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !/^(localhost|127\.)/.test(location.hostname)) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
