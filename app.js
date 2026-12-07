@@ -223,7 +223,7 @@
         const b = blankStats(s, data), q = quizStats(s, data);
         stats = `
           <div class="stat"><span>빈칸 외웠음</span><strong>${b.known} / ${b.total}</strong></div>${bar([[pct(b.known, b.total), 'ok'], [pct(b.review, b.total), 'review']])}
-          ${q.total ? `<div class="stat"><span>시험 문제 맞힘</span><strong>${q.right} / ${q.total}</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : ''}
+          ${q.total ? `<div class="stat"><span>확인 문제 맞힘</span><strong>${q.right} / ${q.total}</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : ''}
           ${q.wrong ? `<div class="stat"><span>다시 풀 문제</span><strong>${q.wrong}개</strong></div>` : ''}
           ${b.due ? `<div class="stat due"><span>복습할 내용</span><strong>${b.due}개</strong></div>` : ''}
           ${b.mine ? `<div class="stat"><span>내가 만든 빈칸·그림</span><strong>${b.mine}개</strong></div>` : ''}`;
@@ -248,7 +248,7 @@
           <li class="card"><h3>빈칸 채우기</h3><p>손글씨 정리본의 빈칸을 머릿속으로 먼저 떠올린 뒤 눌러서 확인해요. 외웠으면 「외웠음」, 헷갈리면 「다시 보기」를 눌러요.</p></li>
           <li class="card"><h3>내가 만들기</h3><p>「빈칸 만들기」로 외울 곳을 직접 가리고, 「그림 지우기」로 그림을 지운 뒤 기억으로 다시 그려요. 다 그리면 원본과 겹쳐 보고 빨간 펜으로 고쳐요.</p></li>
           <li class="card"><h3>날을 띄워 다시</h3><p>외웠음으로 표시한 것도 1, 3, 7, 14, 30일 뒤에 「복습할 내용」으로 돌아와요. 내가 만든 빈칸은 다음 날 처음 나와요.</p></li>
-          <li class="card"><h3>시험 문제 풀기</h3><p>전기와 자기, 별과 우주는 시험 문제도 10문제씩 풀어요. 틀린 문제는 오답함에 모였다가 다시 맞히면 빠져요.</p></li>
+          <li class="card"><h3>확인 문제 풀기</h3><p>전기와 자기, 별과 우주는 확인 문제도 10문제씩 풀어요. 틀린 문제는 오답함에 모였다가 다시 맞히면 빠져요.</p></li>
         </ol>
       </section>
       <section class="section">
@@ -325,7 +325,7 @@
       <a class="crumb" href="#/">← 처음으로</a>
       <div class="subject-head">
         <div><div class="eyebrow">${esc(cfg.grade)}</div><h1>${esc(cfg.title)}</h1>
-          <p class="lead">빈칸 ${b.total}개${hasQuiz ? ` · 시험 문제 ${q.total}개` : ''}</p></div>
+          <p class="lead">빈칸 ${b.total}개${hasQuiz ? ` · 확인 문제 ${q.total}개` : ''}</p></div>
         <div class="card overall">
           <div class="stat"><span>빈칸 외웠음</span><strong>${pct(b.known, b.total)}%</strong></div>${bar([[pct(b.known, b.total), 'ok'], [pct(b.review, b.total), 'review']])}
           ${hasQuiz ? `<div class="stat"><span>문제 맞힘</span><strong>${pct(q.right, q.total)}%</strong></div>${bar([[pct(q.right, q.total), 'ok'], [pct(q.wrong, q.total), 'bad']])}` : ''}
@@ -338,7 +338,7 @@
           <span class="go">${lastPage ? '이어서 하기 →' : '시작하기 →'}</span>
         </a>
         ${hasQuiz ? `<a class="card action" href="#/${s}/quiz?ch=all">
-          <h3>시험 문제 풀기</h3>
+          <h3>확인 문제 풀기</h3>
           <p>${q.tried ? `${q.total}문제 중 ${q.tried}문제 풀었어요. 안 푼 문제부터 10개씩.` : '안 푼 문제부터 10문제씩 풀어요.'}</p>
           <span class="go">10문제 풀기 →</span>
         </a>` : ''}
@@ -947,12 +947,12 @@
     const results = [];
     let i = 0;
     const chLabel = mode === 'wrong' ? '틀린 문제 다시' : ch === 'all' ? '전체 범위' : cfg.chapters[ch];
-    document.title = `시험 문제 · ${cfg.title}`;
+    document.title = `확인 문제 · ${cfg.title}`;
 
     if (!items.length) {
       $view.innerHTML = `<div class="quiz-wrap"><a class="crumb" href="#/${s}">← ${esc(cfg.title)}</a>
         <div class="card empty">${!data.quiz.length
-          ? `<h2>이 단원은 빈칸 채우기로 공부해요</h2><p>시험 문제는 따로 없어요.</p><a class="btn primary" href="#/${s}/blank">빈칸 채우기</a>`
+          ? `<h2>이 단원은 빈칸 채우기로 공부해요</h2><p>확인 문제는 따로 없어요.</p><a class="btn primary" href="#/${s}/blank">빈칸 채우기</a>`
           : `<h2>${mode === 'wrong' ? '다시 풀 문제가 없어요' : '문제가 없어요'}</h2><p>${mode === 'wrong' ? '틀린 문제를 모두 다시 맞혔어요.' : ''}</p><a class="btn primary" href="#/${s}/quiz?ch=all">새 문제 풀기</a>`}</div></div>`;
       return;
     }
@@ -1088,7 +1088,7 @@
         </div>
         ${hasQuiz ? `<div class="card review-card">
           <h2>아직 안 푼 문제</h2><div class="big">${q.total - q.tried}</div>
-          <p>시험 문제 ${q.total}개 중 ${q.tried}개를 풀었어요.</p>
+          <p>확인 문제 ${q.total}개 중 ${q.tried}개를 풀었어요.</p>
           <a class="btn" href="#/${s}/quiz?ch=all">안 푼 문제 풀기 →</a>
         </div>` : ''}
       </div>`;
